@@ -1,0 +1,5 @@
+module CEncoders {
+    header "CEncoders.h"
+    link "c++"
+    export *
+}
