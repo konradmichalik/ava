@@ -1,0 +1,80 @@
+@testable import AvaCore
+import AVFoundation
+import CoreVideo
+import Foundation
+
+enum Fixtures {
+    /// Frames with a moving gradient so consecutive frames differ.
+    static func frames(count: Int, width: Int, height: Int, alpha: UInt8 = 255) -> FrameSequence {
+        let images = (0..<count).map { index in
+            var pixels = [UInt8](repeating: 0, count: width * height * 4)
+            for y in 0..<height {
+                for x in 0..<width {
+                    let offset = (y * width + x) * 4
+                    pixels[offset] = UInt8((x * 255 / max(width - 1, 1) + index * 40) % 256)
+                    pixels[offset + 1] = UInt8(y * 255 / max(height - 1, 1))
+                    pixels[offset + 2] = UInt8((index * 60) % 256)
+                    pixels[offset + 3] = alpha
+                }
+            }
+            return RGBAFrame(width: width, height: height, pixels: pixels, hasAlpha: alpha < 255)
+        }
+        let timeline = FrameTimeline(start: 0, end: Double(count) / 10, fps: 10, speed: 1, bounce: false)
+        return FrameSequence(frames: images, timeline: timeline)
+    }
+
+    /// Writes a short H.264 test video of solid frames whose red channel encodes the frame index.
+    static func video(seconds: Int, fps: Int32, width: Int, height: Int) async throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ava-\(UUID().uuidString).mov")
+        let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264,
+            AVVideoWidthKey: width,
+            AVVideoHeightKey: height,
+        ])
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey as String: width,
+            kCVPixelBufferHeightKey as String: height,
+        ])
+        writer.add(input)
+        writer.startWriting()
+        writer.startSession(atSourceTime: .zero)
+
+        let total = seconds * Int(fps)
+        for index in 0..<total {
+            while !input.isReadyForMoreMediaData {
+                try await Task.sleep(nanoseconds: 1_000_000)
+            }
+            let buffer = try solidBuffer(pool: adaptor.pixelBufferPool, red: UInt8(index * 255 / max(total - 1, 1)))
+            adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(index), timescale: fps))
+        }
+        input.markAsFinished()
+        await writer.finishWriting()
+        return url
+    }
+
+    private static func solidBuffer(pool: CVPixelBufferPool?, red: UInt8) throws -> CVPixelBuffer {
+        var buffer: CVPixelBuffer?
+        guard let pool, CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer) == kCVReturnSuccess, let buffer else {
+            throw CocoaError(.featureUnsupported)
+        }
+        CVPixelBufferLockBaseAddress(buffer, [])
+        defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+        let bytesPerRow = CVPixelBufferGetBytesPerRow(buffer)
+        let height = CVPixelBufferGetHeight(buffer)
+        guard let base = CVPixelBufferGetBaseAddress(buffer)?.assumingMemoryBound(to: UInt8.self) else {
+            throw CocoaError(.featureUnsupported)
+        }
+        for row in 0..<height {
+            for column in 0..<CVPixelBufferGetWidth(buffer) {
+                let offset = row * bytesPerRow + column * 4
+                base[offset] = 0
+                base[offset + 1] = 0
+                base[offset + 2] = red
+                base[offset + 3] = 255
+            }
+        }
+        return buffer
+    }
+}
