@@ -1,0 +1,84 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          brew install xcodegen cmake ninja
+          rustup target add aarch64-apple-darwin
+
+      - name: Cache encoders
+        id: encoders
+        uses: actions/cache@v4
+        with:
+          path: Core/Frameworks
+          key: encoders-${{ runner.os }}-${{ hashFiles('Vendor/build.sh', 'Vendor/include/*') }}
+
+      - name: Build encoders
+        if: steps.encoders.outputs.cache-hit != 'true'
+        run: ./Vendor/build.sh
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build
+        run: |
+          xcodebuild \
+            -scheme Ava \
+            -configuration Release \
+            -derivedDataPath build \
+            -arch arm64 \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Create DMG
+        run: |
+          mkdir -p dmg-staging
+          cp -R build/Build/Products/Release/Ava.app dmg-staging/
+          ln -s /Applications dmg-staging/Applications
+          hdiutil create -volname "Ava" -srcfolder dmg-staging -ov -format UDZO Ava-aarch64-apple-darwin.dmg
+          shasum -a 256 Ava-aarch64-apple-darwin.dmg > checksums.txt
+          cat checksums.txt
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            Ava-aarch64-apple-darwin.dmg
+            checksums.txt
+
+      - name: Extract version and checksum
+        id: meta
+        run: |
+          TAG="${{ github.ref_name }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "sha_arm=$(awk '{print $1}' checksums.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Update Homebrew Tap
+        uses: peter-evans/repository-dispatch@v3
+        with:
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          repository: konradmichalik/homebrew-tap
+          event-type: update-cask
+          client-payload: |
+            {
+              "app": "ava",
+              "version": "${{ steps.meta.outputs.version }}",
+              "tag": "${{ steps.meta.outputs.tag }}",
+              "sha_arm": "${{ steps.meta.outputs.sha_arm }}"
+            }

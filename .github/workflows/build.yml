@@ -1,0 +1,40 @@
+name: Build
+
+on:
+  push:
+
+jobs:
+  build:
+    name: Xcode Build
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          brew install xcodegen cmake ninja
+          rustup target add aarch64-apple-darwin
+
+      # The native encoders take a few minutes to build and only change with Vendor/.
+      - name: Cache encoders
+        id: encoders
+        uses: actions/cache@v4
+        with:
+          path: Core/Frameworks
+          key: encoders-${{ runner.os }}-${{ hashFiles('Vendor/build.sh', 'Vendor/include/*') }}
+
+      - name: Build encoders
+        if: steps.encoders.outputs.cache-hit != 'true'
+        run: ./Vendor/build.sh
+
+      - name: Core tests
+        run: cd Core && swift test
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build
+        run: xcodebuild -scheme Ava -configuration Release build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO
+
+      - name: Test
+        run: xcodebuild -scheme Ava -configuration Debug test CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO
