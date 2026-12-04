@@ -1,0 +1,184 @@
+import AppKit
+import AvaCore
+import Foundation
+
+/// Single source of truth for the window. Views read it and call its methods, nothing else mutates it.
+@MainActor
+final class AppState: ObservableObject {
+    enum Phase: Equatable {
+        case empty
+        case loading
+        case ready
+    }
+
+    @Published private(set) var phase: Phase = .empty
+    @Published private(set) var videoURL: URL?
+    @Published private(set) var info: VideoInfo?
+    @Published var trim: ClosedRange<Double> = 0...0 {
+        didSet { scheduleEstimate() }
+    }
+    @Published var crop = CGRect.fullFrame {
+        didSet { scheduleEstimate() }
+    }
+    @Published private(set) var cropAspect: CropAspect = .free
+    @Published var isCropping = false
+    @Published var preferences: Preferences {
+        didSet {
+            store.save(preferences)
+            scheduleEstimate()
+        }
+    }
+    @Published private(set) var estimates: [OutputFormat: Int] = [:]
+    @Published private(set) var isEstimating = false
+    @Published var exportProgress: Double?
+    @Published var lastExport: ExportResult?
+    @Published var preview: FormatPreview?
+    @Published var loadingPreview: OutputFormat?
+    @Published var errorMessage: String?
+
+    private let store: PreferencesStore
+    private var estimateTask: Task<Void, Never>?
+    /// A cancelled estimate can finish after its successor started; only the latest one clears the flag.
+    private var estimateGeneration = 0
+    var exportTask: Task<Void, Never>?
+
+    init(store: PreferencesStore = PreferencesStore()) {
+        self.store = store
+        preferences = store.load()
+    }
+
+    var enabledFormats: [OutputFormat: FormatSettings] {
+        preferences.formats.filter(\.value.enabled)
+    }
+
+    var conversionSettings: ConversionSettings {
+        var settings = preferences.conversionSettings
+        settings.trim = trim
+        settings.crop = crop
+        return settings
+    }
+
+    var outputGeometry: OutputGeometry? {
+        guard let info else { return nil }
+        return OutputGeometry(sourceSize: info.size, crop: crop, targetWidth: preferences.targetWidth)
+    }
+
+    var frameCount: Int {
+        FrameTimeline(range: trim, settings: conversionSettings).entries.count
+    }
+
+    /// The exact size once a format is exported, the estimate before.
+    func displayedSize(for format: OutputFormat) -> DisplayedSize? {
+        if let bytes = lastExport?.sizes[format] {
+            return DisplayedSize(bytes: bytes, isExact: true)
+        }
+        return estimates[format].map { DisplayedSize(bytes: $0, isExact: false) }
+    }
+
+    // MARK: - Loading
+
+    func open(_ url: URL) {
+        estimateTask?.cancel()
+        exportTask?.cancel()
+        phase = .loading
+        Task {
+            do {
+                let info = try await VideoInfo.load(from: url)
+                self.videoURL = url
+                self.info = info
+                self.estimates = [:]
+                self.lastExport = nil
+                self.resetCrop()
+                self.trim = 0...info.duration
+                self.phase = .ready
+                self.scheduleEstimate()
+            } catch {
+                self.phase = self.videoURL == nil ? .empty : .ready
+                self.errorMessage = "\(url.lastPathComponent) could not be opened. \(error.localizedDescription)"
+            }
+        }
+    }
+
+    func showOpenPanel() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.movie]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        open(url)
+    }
+
+    // MARK: - Editing
+
+    func setCropAspect(_ aspect: CropAspect) {
+        cropAspect = aspect
+        guard let info else { return }
+        crop = aspect.centeredRect(videoSize: info.size)
+        isCropping = aspect != .free || isCropping
+    }
+
+    func resetCrop() {
+        cropAspect = .free
+        crop = .fullFrame
+        isCropping = false
+    }
+
+    func applyScreenRecordingPreset() {
+        let sourceWidth = outputGeometry.map { Int($0.cropPixels.width) } ?? 1200
+        preferences = preferences.applyingScreenRecordingPreset(sourceWidth: sourceWidth)
+    }
+
+    // MARK: - Estimates
+
+    /// Debounced: every settings change cancels the running estimate and starts a new one after 300 ms.
+    func scheduleEstimate() {
+        estimateTask?.cancel()
+        guard phase == .ready, let url = videoURL, let info else { return }
+        let settings = conversionSettings
+        let formats = enabledFormats
+        lastExport = nil
+        estimateGeneration += 1
+        let generation = estimateGeneration
+        estimateTask = Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            isEstimating = true
+            defer {
+                if generation == estimateGeneration { isEstimating = false }
+            }
+            do {
+                let result = try await Converter.estimate(url: url, settings: settings, formats: formats, duration: info.duration)
+                guard !Task.isCancelled else { return }
+                estimates = result
+            } catch {
+                guard !Task.isCancelled else { return }
+                estimates = [:]
+            }
+        }
+    }
+}
+
+struct ExportResult: Equatable {
+    let plan: ExportPlan
+    let sizes: [OutputFormat: Int]
+    let width: Int
+    let height: Int
+
+    var snippet: String {
+        PictureSnippet.make(baseName: plan.baseName, formats: Set(plan.formats), width: width, height: height)
+    }
+}
+
+struct DisplayedSize: Equatable {
+    let bytes: Int
+    let isExact: Bool
+}
+
+struct FormatPreview: Identifiable {
+    let format: OutputFormat
+    let fileURL: URL
+    let bytes: Int
+    let width: Int
+    let height: Int
+
+    var id: String { fileURL.path }
+}
