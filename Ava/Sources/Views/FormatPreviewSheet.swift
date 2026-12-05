@@ -22,7 +22,7 @@ struct FormatPreviewSheet: View {
             }
             .padding(12)
             Divider()
-            AnimatedImageView(fileURL: preview.fileURL)
+            AnimatedImageView(preview: preview)
                 .frame(
                     minWidth: min(CGFloat(preview.width), 1000), idealWidth: CGFloat(preview.width),
                     minHeight: min(CGFloat(preview.height), 680), idealHeight: CGFloat(preview.height)
@@ -32,16 +32,13 @@ struct FormatPreviewSheet: View {
 }
 
 private struct AnimatedImageView: NSViewRepresentable {
-    let fileURL: URL
+    let preview: FormatPreview
 
+    /// The sheet shows one fixed file, so the page loads once here and `updateNSView` has nothing to do.
     func makeNSView(context: Context) -> WKWebView {
         let view = WKWebView()
         view.setValue(false, forKey: "drawsBackground")
         view.setAccessibilityLabel("Animated preview")
-        return view
-    }
-
-    func updateNSView(_ view: WKWebView, context: Context) {
         let html = """
         <!doctype html><meta charset="utf-8">
         <style>
@@ -49,15 +46,12 @@ private struct AnimatedImageView: NSViewRepresentable {
         background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/16px 16px}
         img{display:block;image-rendering:auto}
         </style>
-        <img src="\(fileURL.lastPathComponent)" alt="">
+        <img src="\(preview.fileURL.lastPathComponent)" alt="">
         """
-        let page = fileURL.deletingPathExtension().appendingPathExtension("html")
-        try? html.write(to: page, atomically: true, encoding: .utf8)
-        view.loadFileURL(page, allowingReadAccessTo: fileURL.deletingLastPathComponent())
+        try? html.write(to: preview.pageURL, atomically: true, encoding: .utf8)
+        view.loadFileURL(preview.pageURL, allowingReadAccessTo: preview.fileURL.deletingLastPathComponent())
+        return view
     }
 
-    static func dismantleNSView(_ view: WKWebView, coordinator: ()) {
-        guard let page = view.url else { return }
-        try? FileManager.default.removeItem(at: page)
-    }
+    func updateNSView(_ view: WKWebView, context: Context) {}
 }

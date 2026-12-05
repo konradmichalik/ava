@@ -191,4 +191,7 @@ struct FormatPreview: Identifiable {
     let height: Int
 
     var id: String { fileURL.path }
+
+    /// The HTML wrapper WebKit loads, next to the image so it can read it.
+    var pageURL: URL { fileURL.deletingPathExtension().appendingPathExtension("html") }
 }

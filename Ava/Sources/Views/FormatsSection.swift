@@ -43,7 +43,7 @@ private struct FormatRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Toggle("Export \(format.displayName)", isOn: setting(\.enabled))
+                Toggle("Export \(format.displayName)", isOn: settings.enabled)
                     .toggleStyle(.switch)
                     .controlSize(.mini)
                     .labelsHidden()
@@ -72,7 +72,7 @@ private struct FormatRow: View {
                 SizeBar(fraction: fraction)
             }
             if isEnabled, isExpanded {
-                FormatOptions(format: format, setting: setting)
+                FormatOptions(format: format, settings: settings)
             }
         }
     }
@@ -119,18 +119,15 @@ private struct FormatRow: View {
         return "\(Formatting.comparison(size.bytes, original: original))\n\(source)"
     }
 
-    private func setting<Value>(_ keyPath: WritableKeyPath<FormatSettings, Value>) -> Binding<Value> {
-        Binding(
-            get: { (state.preferences.formats[format] ?? .defaults(for: format))[keyPath: keyPath] },
-            set: { state.preferences.formats[format, default: .defaults(for: format)][keyPath: keyPath] = $0 }
-        )
+    private var settings: Binding<FormatSettings> {
+        state.settings(for: format)
     }
 }
 
 /// Quality for every format; chroma and encoder effort for AVIF only.
 private struct FormatOptions: View {
     let format: OutputFormat
-    let setting: (WritableKeyPath<FormatSettings, Double>) -> Binding<Double>
+    @Binding var settings: FormatSettings
     @EnvironmentObject private var state: AppState
 
     var body: some View {
@@ -138,18 +135,18 @@ private struct FormatOptions: View {
             OptionRow(title: "Quality") {
                 Slider(value: roundedQuality, in: 1...100) { Text("\(format.displayName) quality") }
                     .labelsHidden()
-                Text("\(Int(state.preferences.formats[format]?.quality ?? 0))")
+                Text("\(Int(settings.quality))")
                     .font(.system(size: 11).monospacedDigit())
                     .frame(width: 24, alignment: .trailing)
             }
             if format == .avif {
                 OptionRow(title: "Chroma") {
-                    AvaSegmented(title: "Chroma", selection: avif(\.chroma), options: [(.yuv420, "4:2:0"), (.yuv444, "4:4:4")])
+                    AvaSegmented(title: "Chroma", selection: $settings.chroma, options: [(.yuv420, "4:2:0"), (.yuv444, "4:4:4")])
                     .help("4:4:4 keeps colored text sharp and encodes with libaom, which is slower")
                     Spacer(minLength: 0)
                 }
                 OptionRow(title: "Encoder") {
-                    AvaSegmented(title: "Encoder effort", selection: avif(\.avifSpeed), options: [(8, "Fast"), (6, "Balanced"), (4, "Small")])
+                    AvaSegmented(title: "Encoder effort", selection: $settings.avifSpeed, options: [(8, "Fast"), (6, "Balanced"), (4, "Small")])
                     .help("Small takes longer and saves a few percent")
                     Spacer(minLength: 0)
                 }
@@ -180,15 +177,7 @@ private struct FormatOptions: View {
 
     /// Whole numbers without `step:`, which would draw a hundred tick marks.
     private var roundedQuality: Binding<Double> {
-        let quality = setting(\.quality)
-        return Binding(get: { quality.wrappedValue }, set: { quality.wrappedValue = $0.rounded() })
-    }
-
-    private func avif<Value>(_ keyPath: WritableKeyPath<FormatSettings, Value>) -> Binding<Value> {
-        Binding(
-            get: { (state.preferences.formats[.avif] ?? .defaults(for: .avif))[keyPath: keyPath] },
-            set: { state.preferences.formats[.avif, default: .defaults(for: .avif)][keyPath: keyPath] = $0 }
-        )
+        Binding(get: { settings.quality }, set: { settings.quality = $0.rounded() })
     }
 }
 
@@ -223,6 +212,15 @@ private struct SizeBar: View {
         }
         .frame(height: 4)
         .accessibilityHidden(true)
+    }
+}
+
+private extension AppState {
+    func settings(for format: OutputFormat) -> Binding<FormatSettings> {
+        Binding(
+            get: { self.preferences.formats[format] ?? .defaults(for: format) },
+            set: { self.preferences.formats[format] = $0 }
+        )
     }
 }
 

@@ -132,8 +132,9 @@ extension AppState {
     }
 
     func closePreview() {
-        if let file = preview?.fileURL {
-            try? FileManager.default.removeItem(at: file)
+        if let preview {
+            try? FileManager.default.removeItem(at: preview.fileURL)
+            try? FileManager.default.removeItem(at: preview.pageURL)
         }
         preview = nil
     }
