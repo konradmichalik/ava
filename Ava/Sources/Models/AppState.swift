@@ -120,7 +120,9 @@ final class AppState: ObservableObject {
     func setCropAspect(_ aspect: CropAspect) {
         cropAspect = aspect
         guard let info else { return }
-        crop = aspect.centeredRect(videoSize: info.size)
+        if aspect != .free {
+            crop = aspect.centeredRect(videoSize: info.size)
+        }
         isCropping = aspect != .free || isCropping
     }
 
