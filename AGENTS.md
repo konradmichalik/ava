@@ -20,7 +20,7 @@ Ava is a native macOS app (SwiftUI, Swift 6) that turns a video into animated AV
 - `AvaTests/`, `Core/Tests/AvaCoreTests/`: XCTest unit tests
 - `project.yml`: XcodeGen definition and source of truth. `Ava.xcodeproj` is generated and git-ignored
 
-Pipeline: `FrameExtractor` decodes the trimmed range once with `AVAssetReader`, renders each `FrameTimeline` entry through Core Image (rotate, crop, Lanczos scale) into straight RGBA, then `Converter` encodes every enabled format in parallel. Encoders sit behind `AnimatedEncoder` (`add(_:ptsMs:durationMs:)`, `finish()`). Estimates encode a 1.5 s sample from the middle of the trim at draft speed and extrapolate by frame count, debounced 300 ms in `AppState.scheduleEstimate()`.
+Pipeline: `FrameExtractor` decodes the trimmed range once with `AVAssetReader`, renders each `FrameTimeline` entry through Core Image (rotate, crop, Lanczos scale) into straight RGBA (all frames stay in memory, `FrameBudget` refuses selections above 2 GiB), then `Converter` encodes every enabled format in parallel. Encoders sit behind `AnimatedEncoder` (`add(_:ptsMs:durationMs:)`, `finish()`). Estimates encode a 1.5 s sample from the middle of the trim at draft speed and extrapolate by frame count, debounced 300 ms in `AppState.scheduleEstimate()`.
 
 ## Development commands
 

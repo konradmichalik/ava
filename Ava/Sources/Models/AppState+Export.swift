@@ -11,6 +11,7 @@ extension AppState {
     func export() {
         guard canExport, let url = videoURL, let geometry = outputGeometry else { return }
         let formats = enabledFormats
+        guard fitsInMemory(geometry) else { return }
         let panel = NSSavePanel()
         panel.title = "Export"
         panel.message = "Ava writes one file per selected format, side by side."
@@ -46,6 +47,18 @@ extension AppState {
             } catch {
                 errorMessage = error.localizedDescription
             }
+        }
+    }
+
+    /// Refuses before the save panel what the extractor would refuse after the user has named the files.
+    private func fitsInMemory(_ geometry: OutputGeometry) -> Bool {
+        let frames = FrameTimeline(range: trim, settings: conversionSettings).sourceTimes.count
+        do {
+            try FrameBudget.check(frames: frames, width: geometry.outputWidth, height: geometry.outputHeight)
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
         }
     }
 

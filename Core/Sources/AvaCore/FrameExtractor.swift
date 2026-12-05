@@ -17,6 +17,7 @@ public enum FrameExtractor {
         let start = max(bounds.lowerBound, 0)
         let timeline = FrameTimeline(range: start...max(min(bounds.upperBound, info.duration), start), settings: settings)
         let geometry = OutputGeometry(sourceSize: info.size, crop: settings.crop, targetWidth: settings.targetWidth)
+        try FrameBudget.check(frames: timeline.sourceTimes.count, width: geometry.outputWidth, height: geometry.outputHeight)
 
         let asset = AVURLAsset(url: url)
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw EncodingError.noFrames }
