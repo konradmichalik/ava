@@ -27,7 +27,7 @@ brew install konradmichalik/tap/ava
 make setup && make run
 ```
 
-1. Drop a video on the window or the Dock icon, or open it with <kbd>⌘O</kbd>.
+1. Drop a video on the window or the Dock icon, open it with <kbd>⌘O</kbd>, or right-click it in Finder and choose Open With → Ava, or "Open in Ava" among the services at the bottom of the menu.
 2. Trim with the two handles, crop with the crop button, pick width, frame rate, speed and loop.
 3. Switch formats on or off. Each row shows the estimated size; open a row to change its options and preview a sample at final quality.
 4. Export with <kbd>⌘S</kbd>. Afterwards "Copy" puts the first exported file (AVIF before WebP before GIF) on the pasteboard, and with two or more formats "Copy &lt;picture&gt;" copies the snippet.

@@ -92,6 +92,10 @@ final class AppState: ObservableObject {
     // MARK: - Loading
 
     func open(_ url: URL) {
+        guard VideoTypes.accepts(url) else {
+            errorMessage = "\(url.lastPathComponent) is not a video file Ava can read."
+            return
+        }
         estimateTask?.cancel()
         exportTask?.cancel()
         phase = .loading
@@ -116,7 +120,7 @@ final class AppState: ObservableObject {
 
     func showOpenPanel() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.movie]
+        panel.allowedContentTypes = VideoTypes.all
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
         open(url)
