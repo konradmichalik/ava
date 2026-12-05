@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Downloads Tabler outline icons and generates template image sets.
+# Downloads Tabler icons and generates template image sets. A "filled:" prefix takes the filled variant.
 # Usage: scripts/fetch-tabler-icons.sh
 set -euo pipefail
 
@@ -8,12 +8,12 @@ set -euo pipefail
 # to compare against, but the fetched SVGs and LICENSE are committed to the repo, so bumping
 # VERSION is reviewable as an ordinary diff of what changed.
 VERSION="3.46.0"
-BASE="https://cdn.jsdelivr.net/npm/@tabler/icons@${VERSION}/icons/outline"
+BASE="https://cdn.jsdelivr.net/npm/@tabler/icons@${VERSION}/icons"
 DEST="$(cd "$(dirname "$0")/.." && pwd)/Ava/Assets.xcassets/Icons"
 
 ICONS=(
-  adjustments-horizontal arrow-back-up circle-check code copy crop device-desktop eye
-  file-export folder folder-open upload
+  arrow-back-up bolt chevron-down chevron-right circle-check code copy crop eye file-export
+  folder folder-open movie photo filled:player-pause filled:player-play
 )
 
 tmp_download=""
@@ -31,12 +31,23 @@ curl -fsSL "https://cdn.jsdelivr.net/npm/@tabler/icons@${VERSION}/LICENSE" -o "$
 mv "$tmp_download" "$DEST/TABLER-LICENSE"
 tmp_download=""
 
-for name in "${ICONS[@]}"; do
+for entry in "${ICONS[@]}"; do
+  if [[ "$entry" == filled:* ]]; then
+    style="filled"
+    source="${entry#filled:}"
+    name="${source}-filled"
+  else
+    style="outline"
+    source="$entry"
+    name="$entry"
+  fi
   imageset_dir="$DEST/${name}.imageset"
   mkdir -p "$imageset_dir"
   tmp_download="$(mktemp)"
-  curl -fsSL "$BASE/${name}.svg" -o "$tmp_download"
-  mv "$tmp_download" "$imageset_dir/${name}.svg"
+  curl -fsSL "$BASE/${style}/${source}.svg" -o "$tmp_download"
+  # The design guidelines draw Tabler at stroke 1.75; the package ships 2.
+  sed 's/stroke-width="2"/stroke-width="1.75"/' "$tmp_download" > "$imageset_dir/${name}.svg"
+  rm "$tmp_download"
   tmp_download=""
   cat > "$imageset_dir/Contents.json" <<JSON
 {
