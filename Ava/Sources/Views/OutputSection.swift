@@ -12,7 +12,7 @@ struct OutputSection: View {
         SectionCard(title: "Output", spacing: 0, verticalPadding: 4) {
             SettingRow(title: "Width") {
                 HStack(spacing: 4) {
-                    TextField("Original", value: $state.preferences.targetWidth, format: .number)
+                    TextField("Original", value: $state.preferences.targetWidth, format: .number.grouping(.never))
                         .textFieldStyle(.roundedBorder)
                         .multilineTextAlignment(.trailing)
                         .frame(width: 64)
