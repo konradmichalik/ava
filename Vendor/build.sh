@@ -65,7 +65,7 @@ cmake --build "$BUILD/libavif"
 cmake --install "$BUILD/libavif" >/dev/null
 
 echo "==> gifski $GIFSKI_TAG"
-cargo build --quiet --release --lib --no-default-features --features gifsicle \
+cargo build --quiet --locked --release --lib --no-default-features --features gifsicle \
     --target "$RUST_TARGET" --manifest-path "$SRC/gifski/Cargo.toml" --target-dir "$BUILD/gifski"
 cp "$SRC/gifski/gifski.h" "$PREFIX/include/gifski.h"
 
