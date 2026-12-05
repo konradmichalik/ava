@@ -6,21 +6,32 @@ import Foundation
 enum Fixtures {
     /// Frames with a moving gradient so consecutive frames differ.
     static func frames(count: Int, width: Int, height: Int, alpha: UInt8 = 255) -> FrameSequence {
-        let images = (0..<count).map { index in
-            var pixels = [UInt8](repeating: 0, count: width * height * 4)
-            for y in 0..<height {
-                for x in 0..<width {
-                    let offset = (y * width + x) * 4
-                    pixels[offset] = UInt8((x * 255 / max(width - 1, 1) + index * 40) % 256)
-                    pixels[offset + 1] = UInt8(y * 255 / max(height - 1, 1))
-                    pixels[offset + 2] = UInt8((index * 60) % 256)
-                    pixels[offset + 3] = alpha
-                }
-            }
+        let images = (0..<count).map { (index: Int) -> RGBAFrame in
+            let pixels = gradient(index: index, width: width, height: height, alpha: alpha)
             return RGBAFrame(width: width, height: height, pixels: pixels, hasAlpha: alpha < 255)
         }
         let timeline = FrameTimeline(start: 0, end: Double(count) / 10, fps: 10, speed: 1, bounce: false)
         return FrameSequence(frames: images, timeline: timeline)
+    }
+
+    /// Split out of `frames` with explicit types: Xcode 16's type checker gives up on the inline closure.
+    private static func gradient(index: Int, width: Int, height: Int, alpha: UInt8) -> [UInt8] {
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let maxX = max(width - 1, 1)
+        let maxY = max(height - 1, 1)
+        let blue = UInt8((index * 60) % 256)
+        for y in 0..<height {
+            let green = UInt8(y * 255 / maxY)
+            for x in 0..<width {
+                let offset: Int = (y * width + x) * 4
+                let red: Int = (x * 255 / maxX + index * 40) % 256
+                pixels[offset] = UInt8(red)
+                pixels[offset + 1] = green
+                pixels[offset + 2] = blue
+                pixels[offset + 3] = alpha
+            }
+        }
+        return pixels
     }
 
     /// Writes a short H.264 test video of solid frames whose red channel encodes the frame index.
