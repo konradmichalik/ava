@@ -100,7 +100,7 @@ The main window answers one question before export: "which format gives me the s
 - Encode a 1–2 second sample from the middle of the trimmed range with a fast preset, then extrapolate by duration.
 - Re-run debounced (about 300 ms) after any setting change, cancelling the previous run.
 - Show sizes as a compact bar per format, so the AVIF vs WebP vs GIF gap is visible at a glance.
-- Label it "≈". The final encode uses a slower preset and usually lands a bit smaller.
+- Sizes carry no "≈"; the section label says "Formats · Estimated" until the export replaces them with exact sizes. The final encode uses a slower preset and usually lands a bit smaller.
 
 **Format preview**
 
