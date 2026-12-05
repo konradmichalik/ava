@@ -35,6 +35,14 @@ struct EditorView: View {
                 ZStack {
                     LoopingPlayerView(player: playback.player)
                     CropOverlay(crop: $state.crop, videoSize: info.size, aspect: state.cropAspect, isEditing: state.isCropping)
+                    if !state.isCropping {
+                        // Mouse shortcut on top of the AppKit player; the play button stays the accessible control.
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture { playback.toggle() }
+                            .help(playback.isPlaying ? "Click to pause" : "Click to play")
+                            .accessibilityHidden(true)
+                    }
                 }
                 .background(.black)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
