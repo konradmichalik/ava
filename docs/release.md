@@ -32,12 +32,12 @@ Ava follows [Semantic Versioning](https://semver.org/). The version lives in `pr
 ## Prerequisites
 
 - `HOMEBREW_TAP_TOKEN` repository secret with write access to the tap
-- An `ava` branch in the tap's `update-cask.yml`. The other apps there build two architectures and send `sha_arm` and `sha_intel`; Ava sends only `sha_arm`, so its cask template has no `on_intel` block and declares `depends_on arch: :arm64`. Without that branch the dispatch succeeds and the tap job fails with an unknown app
-- An initial `Casks/ava.rb`; the first dispatch overwrites version and checksum
+- The `ava` branch in the tap's `update-cask.yml` writes `Casks/ava.rb` on every dispatch. The other apps there build two architectures and send `sha_arm` and `sha_intel`; Ava sends only `sha_arm`, so its template has no `on_arm` / `on_intel` blocks and declares `depends_on arch: :arm64` and `depends_on macos: :sequoia`. There is no `Casks/ava.rb` before the first release; the first dispatch creates it
+- A public `konradmichalik/ava` repository. Homebrew downloads the DMG anonymously, so release assets of a private repository fail to install
 
 ## Not in place
 
-Notarization. The app is ad-hoc signed, so Gatekeeper warns on first launch. The cask can strip the quarantine attribute in a postflight `xattr` call, as `Casks/beacon.rb` in the tap does.
+Notarization. The app is ad-hoc signed. The cask clears the quarantine attribute in a postflight `xattr` call, so only a manual DMG install sees the Gatekeeper warning.
 
 ## Changelog
 
