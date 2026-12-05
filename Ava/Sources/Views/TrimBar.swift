@@ -6,6 +6,9 @@ struct TrimBar: View {
     let duration: Double
     /// Source seconds of the frame on screen.
     let playhead: Double
+    /// Called with the source second under a handle while it is dragged, then once when the drag ends.
+    let onScrub: (Double) -> Void
+    let onScrubEnd: () -> Void
 
     private let handleWidth: CGFloat = 10
     private let minimumLength = 0.1
@@ -38,6 +41,8 @@ struct TrimBar: View {
             .frame(height: 28)
             labels
         }
+        // A drag cut short by the bar disappearing never reports its end, which would leave the player in scrub mode.
+        .onDisappear(perform: onScrubEnd)
         .accessibilityRepresentation {
             Slider(value: startBinding, in: 0...duration) { Text("Trim start") }
                 .accessibilityValue(Formatting.time(range.lowerBound))
@@ -74,7 +79,8 @@ struct TrimBar: View {
             .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named(space)).onChanged { value in
                 let seconds = Double(min(max(value.location.x - handleWidth / 2, 0), width) / width) * duration
                 (isStart ? startBinding : endBinding).wrappedValue = seconds
-            })
+                onScrub(isStart ? range.lowerBound : range.upperBound)
+            }.onEnded { _ in onScrubEnd() })
             .focusable()
             .onKeyPress(.leftArrow) { nudge(isStart: isStart, by: -keyStep) }
             .onKeyPress(.rightArrow) { nudge(isStart: isStart, by: keyStep) }

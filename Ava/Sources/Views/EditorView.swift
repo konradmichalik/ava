@@ -47,7 +47,11 @@ struct EditorView: View {
                 } else {
                     HStack(alignment: .top, spacing: 12) {
                         PlayButton(isPlaying: playback.isPlaying) { playback.toggle() }
-                        TrimBar(range: $state.trim, duration: info.duration, playhead: playback.time)
+                        TrimBar(
+                            range: $state.trim, duration: info.duration, playhead: playback.time,
+                            onScrub: { playback.scrub(url: url, duration: info.duration, to: $0) },
+                            onScrubEnd: { playback.endScrub(url: url, range: state.trim) }
+                        )
                     }
                     .frame(height: 50)
                 }

@@ -9,6 +9,7 @@ final class Playback: ObservableObject {
     /// Source seconds of the frame on screen.
     @Published private(set) var time: Double = 0
 
+    private(set) var isScrubbing = false
     private var looper: AVPlayerLooper?
     /// AVPlayer requires every periodic observer to be removed again.
     nonisolated(unsafe) private var timeObserver: Any?
@@ -31,18 +32,36 @@ final class Playback: ObservableObject {
 
     /// Loops the range. A new range keeps playing or paused as before; the first load follows `autoplay`.
     func load(url: URL, range: ClosedRange<Double>, autoplay: Bool) {
-        guard current?.url != url || current?.range != range else { return }
+        guard !isScrubbing, current?.url != url || current?.range != range else { return }
         let shouldPlay = current == nil ? autoplay : isPlaying
-        current = (url, range)
-        looper?.disableLooping()
-        player.removeAllItems()
-        let timeRange = CMTimeRange(
-            start: CMTime(seconds: range.lowerBound, preferredTimescale: 600),
-            end: CMTime(seconds: range.upperBound, preferredTimescale: 600)
-        )
-        looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: url), timeRange: timeRange)
+        install(url: url, range: range)
         time = range.lowerBound
         if shouldPlay {
+            play()
+        } else {
+            pause()
+        }
+    }
+
+    /// Shows the frame under a trim handle. The looper clamps seeks to its range, so the first call swaps in
+    /// the whole video once; the trim range returns in `endScrub`. `isPlaying` stays as the user left it.
+    func scrub(url: URL, duration: Double, to seconds: Double) {
+        if !isScrubbing {
+            isScrubbing = true
+            install(url: url, range: 0...duration)
+            player.pause()
+        }
+        time = seconds
+        let tolerance = CMTime(seconds: 0.05, preferredTimescale: 600)
+        player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: tolerance, toleranceAfter: tolerance)
+    }
+
+    func endScrub(url: URL, range: ClosedRange<Double>) {
+        guard isScrubbing else { return }
+        isScrubbing = false
+        install(url: url, range: range)
+        time = range.lowerBound
+        if isPlaying {
             play()
         } else {
             pause()
@@ -62,6 +81,17 @@ final class Playback: ObservableObject {
         } else {
             play()
         }
+    }
+
+    private func install(url: URL, range: ClosedRange<Double>) {
+        current = (url, range)
+        looper?.disableLooping()
+        player.removeAllItems()
+        let timeRange = CMTimeRange(
+            start: CMTime(seconds: range.lowerBound, preferredTimescale: 600),
+            end: CMTime(seconds: range.upperBound, preferredTimescale: 600)
+        )
+        looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: url), timeRange: timeRange)
     }
 
     private func play() {
