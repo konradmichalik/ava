@@ -39,7 +39,14 @@ final class AppState: ObservableObject {
     @Published private(set) var isEstimating = false
     @Published var exportProgress: Double?
     @Published var lastExport: ExportResult?
-    @Published var preview: FormatPreview?
+    /// Esc dismisses the sheet without calling `closePreview`, so the temp files go whenever the value is replaced.
+    @Published var preview: FormatPreview? {
+        didSet {
+            guard let old = oldValue, old.id != preview?.id else { return }
+            try? FileManager.default.removeItem(at: old.fileURL)
+            try? FileManager.default.removeItem(at: old.pageURL)
+        }
+    }
     @Published var loadingPreview: OutputFormat?
     @Published var errorMessage: String?
 
