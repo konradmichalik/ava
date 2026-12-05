@@ -30,6 +30,12 @@ struct CropOverlay: View {
                         .offset(x: rect.minX, y: rect.minY)
                         .gesture(moveGesture(frame: frame))
                         .accessibilityLabel("Crop area")
+                    ThirdsGrid()
+                        .stroke(Color.white.opacity(0.5), lineWidth: 0.5)
+                        .frame(width: rect.width, height: rect.height)
+                        .offset(x: rect.minX, y: rect.minY)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                     Circle()
                         .fill(Color.white)
                         .overlay(Circle().strokeBorder(Color.avaAccent, lineWidth: 2))
@@ -76,5 +82,19 @@ struct CropOverlay: View {
             width: rect.width * frame.width,
             height: rect.height * frame.height
         )
+    }
+}
+
+/// Rule-of-thirds guides inside the crop frame.
+private struct ThirdsGrid: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            for third in [1.0 / 3, 2.0 / 3] {
+                path.move(to: CGPoint(x: rect.width * third, y: 0))
+                path.addLine(to: CGPoint(x: rect.width * third, y: rect.height))
+                path.move(to: CGPoint(x: 0, y: rect.height * third))
+                path.addLine(to: CGPoint(x: rect.width, y: rect.height * third))
+            }
+        }
     }
 }

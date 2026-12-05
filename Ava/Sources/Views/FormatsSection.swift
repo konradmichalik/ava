@@ -1,14 +1,14 @@
 import AvaCore
 import SwiftUI
 
-/// One compact row per format: switch, name, size, preview, and a bar on a shared scale.
-/// The selected row opens in place for its options; only one is open, so the list never scrolls.
+/// One compact row per format: switch, icon, name, size, chevron, and a bar on a shared scale.
+/// Rows start collapsed and open in place like an accordion; only one is open, so the list never scrolls.
 struct FormatsSection: View {
     @EnvironmentObject private var state: AppState
-    @State private var expanded: OutputFormat? = .avif
+    @State private var expanded: OutputFormat?
 
     var body: some View {
-        SectionCard(title: "Formats") {
+        SectionCard(title: title) {
             ForEach(OutputFormat.allCases) { format in
                 FormatRow(format: format, largestSize: largestSize, isExpanded: expandedBinding(format))
                 if format != OutputFormat.allCases.last {
@@ -16,6 +16,12 @@ struct FormatsSection: View {
                 }
             }
         }
+    }
+
+    /// Sizes carry no approximation sign, so the label says when they are estimates.
+    private var title: String {
+        let hasEstimate = state.enabledFormats.keys.contains { state.displayedSize(for: $0)?.isExact == false }
+        return hasEstimate ? "Formats · Estimated" : "Formats"
     }
 
     /// After an export the bars show the exact sizes, before it the estimates.
@@ -41,6 +47,8 @@ private struct FormatRow: View {
                     .toggleStyle(.switch)
                     .controlSize(.mini)
                     .labelsHidden()
+                TablerIconView(format.icon)
+                    .foregroundStyle(isEnabled ? Color.avaAccent : Color.secondary)
                 Button {
                     isExpanded.toggle()
                 } label: {
@@ -50,6 +58,8 @@ private struct FormatRow: View {
                             .foregroundStyle(isEnabled ? .primary : .secondary)
                         Spacer()
                         sizeLabel
+                        TablerIconView(isExpanded ? .chevronDown : .chevronRight, size: 14)
+                            .foregroundStyle(.secondary)
                     }
                     .contentShape(Rectangle())
                 }
@@ -57,7 +67,6 @@ private struct FormatRow: View {
                 .accessibilityValue(accessibilityState)
                 .accessibilityHint(isExpanded ? "Hides the options" : "Shows quality and options")
                 .disabled(!isEnabled)
-                previewButton
             }
             if isEnabled {
                 SizeBar(fraction: fraction)
@@ -70,7 +79,13 @@ private struct FormatRow: View {
 
     private var accessibilityState: String {
         let isUpdating = state.isEstimating && state.displayedSize(for: format)?.isExact == false
-        return (isExpanded ? "Expanded" : "Collapsed") + (isUpdating ? ", updating" : "")
+        let original = state.trimmedSourceBytes
+        let size = state.displayedSize(for: format)
+        let share = original > 0 ? size.map {
+            ", \(Formatting.percent(Formatting.share($0.bytes, of: original))) of the original"
+        } : nil
+        let estimate = size?.isExact == false ? ", estimated" : ""
+        return (isExpanded ? "Expanded" : "Collapsed") + estimate + (share ?? "") + (isUpdating ? ", updating" : "")
     }
 
     private var isEnabled: Bool {
@@ -87,30 +102,21 @@ private struct FormatRow: View {
         if !isEnabled {
             Text("off").font(.system(size: 13)).foregroundStyle(.secondary)
         } else if let size = state.displayedSize(for: format) {
-            Text(size.isExact ? Formatting.bytes(size.bytes) : "≈ \(Formatting.bytes(size.bytes))")
+            Text(Formatting.bytes(size.bytes))
                 .font(.system(size: 13).monospacedDigit())
                 .foregroundStyle(state.isEstimating && !size.isExact ? .secondary : .primary)
-                .help(size.isExact ? "Size of the exported file" : "Estimated from a short sample in the middle of the trimmed range")
+                .help(sizeHelp(size))
         } else if state.isEstimating {
             ProgressView().controlSize(.mini)
         }
     }
 
-    private var previewButton: some View {
-        Button {
-            state.showPreview(for: format)
-        } label: {
-            if state.loadingPreview == format {
-                ProgressView().controlSize(.mini).frame(width: 16, height: 16)
-            } else {
-                TablerIconView(.eye)
-            }
-        }
-        .buttonStyle(.borderless)
-        .foregroundStyle(isEnabled ? Color.avaAccent : Color.secondary.opacity(0.5))
-        .disabled(!isEnabled || state.loadingPreview != nil)
-        .help("Preview \(format.displayName) at final quality")
-        .accessibilityLabel("Preview \(format.displayName)")
+    /// Size against the original file; the estimate also says where it comes from.
+    private func sizeHelp(_ size: DisplayedSize) -> String {
+        let source = size.isExact ? "Size of the exported file" : "Estimated from a short sample in the middle of the trimmed range"
+        let original = state.trimmedSourceBytes
+        guard original > 0 else { return source }
+        return "\(Formatting.comparison(size.bytes, original: original))\n\(source)"
     }
 
     private func setting<Value>(_ keyPath: WritableKeyPath<FormatSettings, Value>) -> Binding<Value> {
@@ -138,31 +144,38 @@ private struct FormatOptions: View {
             }
             if format == .avif {
                 OptionRow(title: "Chroma") {
-                    Picker("Chroma", selection: avif(\.chroma)) {
-                        Text("4:2:0").tag(ChromaSubsampling.yuv420)
-                        Text("4:4:4").tag(ChromaSubsampling.yuv444)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
+                    AvaSegmented(title: "Chroma", selection: avif(\.chroma), options: [(.yuv420, "4:2:0"), (.yuv444, "4:4:4")])
                     .help("4:4:4 keeps colored text sharp and encodes with libaom, which is slower")
                     Spacer(minLength: 0)
                 }
                 OptionRow(title: "Encoder") {
-                    Picker("Encoder effort", selection: avif(\.avifSpeed)) {
-                        Text("Fast").tag(8)
-                        Text("Balanced").tag(6)
-                        Text("Small").tag(4)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
+                    AvaSegmented(title: "Encoder effort", selection: avif(\.avifSpeed), options: [(8, "Fast"), (6, "Balanced"), (4, "Small")])
                     .help("Small takes longer and saves a few percent")
                     Spacer(minLength: 0)
                 }
             }
+            previewButton
         }
         .padding(.top, 2)
+    }
+
+    /// Encodes the estimate sample at final quality, to judge artifacts before exporting.
+    private var previewButton: some View {
+        Button {
+            state.showPreview(for: format)
+        } label: {
+            if state.loadingPreview == format {
+                ProgressView().controlSize(.small)
+            } else {
+                TablerLabel("Preview", icon: .eye)
+            }
+        }
+        .controlSize(.small)
+        .buttonBorderShape(.capsule)
+        .disabled(state.loadingPreview != nil)
+        .accessibilityLabel("Preview \(format.displayName)")
+        .accessibilityValue(state.loadingPreview == format ? "Loading" : "")
+        .help("Preview \(format.displayName) at final quality")
     }
 
     /// Whole numbers without `step:`, which would draw a hundred tick marks.
@@ -188,7 +201,7 @@ private struct OptionRow<Content: View>: View {
             Text(title)
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
-                .frame(width: 56, alignment: .leading)
+                .frame(width: 64, alignment: .leading)
             content
         }
     }
@@ -210,5 +223,15 @@ private struct SizeBar: View {
         }
         .frame(height: 4)
         .accessibilityHidden(true)
+    }
+}
+
+private extension OutputFormat {
+    var icon: TablerIcon {
+        switch self {
+        case .avif: .bolt
+        case .webp: .photo
+        case .gif: .movie
+        }
     }
 }

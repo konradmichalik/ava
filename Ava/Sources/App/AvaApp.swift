@@ -10,6 +10,7 @@ struct AvaApp: App {
             ContentView()
                 .environmentObject(appDelegate.state)
         }
+        .windowToolbarStyle(.unifiedCompact)
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("Open Video…") { appDelegate.state.showOpenPanel() }

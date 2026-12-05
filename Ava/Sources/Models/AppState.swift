@@ -14,6 +14,13 @@ final class AppState: ObservableObject {
     @Published private(set) var phase: Phase = .empty
     @Published private(set) var videoURL: URL?
     @Published private(set) var info: VideoInfo?
+    /// Size of the opened file, for the "smaller than the original" comparisons.
+    @Published private(set) var sourceBytes = 0
+    /// The source file's size scaled to the trimmed range, so trimming alone does not count as a saving.
+    var trimmedSourceBytes: Int {
+        guard let duration = info?.duration, duration > 0 else { return 0 }
+        return Int(Double(sourceBytes) * (trim.upperBound - trim.lowerBound) / duration)
+    }
     @Published var trim: ClosedRange<Double> = 0...0 {
         didSet { scheduleEstimate() }
     }
@@ -84,6 +91,7 @@ final class AppState: ObservableObject {
         Task {
             do {
                 let info = try await VideoInfo.load(from: url)
+                self.sourceBytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
                 self.videoURL = url
                 self.info = info
                 self.estimates = [:]

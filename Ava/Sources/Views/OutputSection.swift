@@ -6,9 +6,10 @@ struct OutputSection: View {
     @EnvironmentObject private var state: AppState
 
     private let speeds: [Double] = [0.5, 0.75, 1, 1.25, 1.5, 2, 3]
+    private let loops: [(LoopCount, String)] = [(.forever, "Forever"), (.plays(1), "Once"), (.plays(2), "2 times"), (.plays(3), "3 times")]
 
     var body: some View {
-        SectionCard(title: "Output") {
+        SectionCard(title: "Output", spacing: 0, verticalPadding: 4) {
             SettingRow(title: "Width") {
                 HStack(spacing: 4) {
                     TextField("Original", value: $state.preferences.targetWidth, format: .number)
@@ -19,50 +20,64 @@ struct OutputSection: View {
                     Text("px").foregroundStyle(.secondary)
                 }
             }
+            Divider()
             SettingRow(title: "Frame rate") {
                 Stepper(value: $state.preferences.fps, in: 1...50, step: 1) {
                     Text("\(Int(state.preferences.fps)) fps").monospacedDigit()
                 }
             }
-            SettingRow(title: "Speed") {
-                Picker("Speed", selection: $state.preferences.speed) {
-                    ForEach(speeds, id: \.self) { Text("\($0.formatted())×").tag($0) }
-                }
-                .labelsHidden()
-                .fixedSize()
+            Divider()
+            SettingRow(title: "Speed · Loop") {
+                pace
             }
-            SettingRow(title: "Loop") {
-                Picker("Loop", selection: $state.preferences.loop) {
-                    Text("Forever").tag(LoopCount.forever)
-                    Text("Once").tag(LoopCount.plays(1))
-                    Text("2 times").tag(LoopCount.plays(2))
-                    Text("3 times").tag(LoopCount.plays(3))
-                }
-                .labelsHidden()
-                .fixedSize()
-            }
-            SettingRow(title: "Bounce") {
-                Toggle("Bounce, forward then backward", isOn: $state.preferences.bounce)
-                    .toggleStyle(.switch)
-                    .controlSize(.mini)
-                    .labelsHidden()
-            }
+            Divider()
             SettingRow(title: "Crop") {
-                HStack(spacing: 6) {
-                    Text(state.cropAspect.title).foregroundStyle(.secondary)
-                    Button {
-                        state.isCropping.toggle()
-                    } label: {
-                        TablerIconView(.crop)
-                    }
-                    .buttonStyle(.borderless)
-                    .foregroundStyle(state.isCropping ? Color.avaAccent : Color.secondary)
-                    .help(state.isCropping ? "Finish cropping" : "Crop the video")
-                    .accessibilityLabel(state.isCropping ? "Finish cropping" : "Crop the video")
-                }
+                crop
             }
         }
         summary
+    }
+
+    /// Speed, loop count and bounce share one menu, so the card keeps four rows.
+    private var pace: some View {
+        Menu {
+            Picker("Speed", selection: $state.preferences.speed) {
+                ForEach(speeds, id: \.self) { Text("\($0.formatted())×").tag($0) }
+            }
+            Picker("Loop", selection: $state.preferences.loop) {
+                ForEach(loops, id: \.0) { Text($0.1).tag($0.0) }
+            }
+            Toggle("Bounce, forward then backward", isOn: $state.preferences.bounce)
+        } label: {
+            Text(paceSummary)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .accessibilityLabel("Speed and loop")
+        .accessibilityValue(paceSummary)
+    }
+
+    private var paceSummary: String {
+        let loop = loops.first { $0.0 == state.preferences.loop }?.1 ?? ""
+        let parts = ["\(state.preferences.speed.formatted())×", loop] + (state.preferences.bounce ? ["Bounce"] : [])
+        return parts.joined(separator: " · ")
+    }
+
+    private var crop: some View {
+        HStack(spacing: 6) {
+            Text(state.cropAspect.title).foregroundStyle(.secondary)
+            Button {
+                state.isCropping.toggle()
+            } label: {
+                TablerIconView(.crop)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(state.isCropping ? Color.avaAccent : Color.secondary)
+            .help(state.isCropping ? "Finish cropping" : "Crop the video")
+            .accessibilityLabel(state.isCropping ? "Finish cropping" : "Crop the video")
+        }
     }
 
     private var summary: some View {

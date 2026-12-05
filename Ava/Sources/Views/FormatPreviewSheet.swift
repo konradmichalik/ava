@@ -17,6 +17,7 @@ struct FormatPreviewSheet: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button("Done", action: close)
+                    .avaPrimaryButton()
                     .keyboardShortcut(.defaultAction)
             }
             .padding(12)

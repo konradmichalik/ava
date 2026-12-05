@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// Two handles over the video's duration. VoiceOver gets two plain sliders instead.
+/// Two handles over the video's duration and a playhead. VoiceOver gets two plain sliders instead.
 struct TrimBar: View {
     @Binding var range: ClosedRange<Double>
     let duration: Double
+    /// Source seconds of the frame on screen.
+    let playhead: Double
 
     private let handleWidth: CGFloat = 10
     private let minimumLength = 0.1
@@ -24,6 +26,11 @@ struct TrimBar: View {
                         .offset(x: x(range.lowerBound, width) + handleWidth / 2)
                     handle(at: x(range.lowerBound, width), width: width, isStart: true)
                     handle(at: x(range.upperBound, width), width: width, isStart: false)
+                    RoundedRectangle(cornerRadius: 1)
+                        .fill(.primary)
+                        .frame(width: 2, height: 18)
+                        .offset(x: x(playhead, width) + handleWidth / 2 - 1)
+                        .allowsHitTesting(false)
                 }
                 .frame(maxHeight: .infinity)
                 .coordinateSpace(name: space)
@@ -43,13 +50,18 @@ struct TrimBar: View {
         HStack {
             Text(Formatting.time(range.lowerBound))
             Spacer()
-            Text("\(Formatting.time(range.upperBound - range.lowerBound)) selected")
+            Text(selectionLabel)
                 .foregroundStyle(.primary)
             Spacer()
             Text(Formatting.time(range.upperBound))
         }
         .font(.system(size: 11).monospacedDigit())
         .foregroundStyle(.secondary)
+    }
+
+    private var selectionLabel: String {
+        let selected = "\(Formatting.time(range.upperBound - range.lowerBound)) selected"
+        return "\(selected) · now \(Formatting.time(playhead))"
     }
 
     private func handle(at position: CGFloat, width: CGFloat, isStart: Bool) -> some View {

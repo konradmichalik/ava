@@ -3,6 +3,8 @@ import SwiftUI
 /// Uppercase 11pt label over a grouped card, as in Flick and Spark settings.
 struct SectionCard<Content: View>: View {
     let title: String
+    var spacing: CGFloat = 12
+    var verticalPadding: CGFloat = 12
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -12,18 +14,19 @@ struct SectionCard<Content: View>: View {
                 .tracking(0.66)
                 .foregroundStyle(.secondary)
                 .accessibilityAddTraits(.isHeader)
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: spacing) {
                 content
             }
-            .padding(12)
+            .padding(.horizontal, 12)
+            .padding(.vertical, verticalPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary))
+            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.quaternary))
         }
     }
 }
 
-/// Title leading, control trailing.
+/// Title leading, control trailing, 32 pt high so rows line up across the card.
 struct SettingRow<Control: View>: View {
     let title: String
     @ViewBuilder let control: Control
@@ -35,5 +38,6 @@ struct SettingRow<Control: View>: View {
             Spacer(minLength: 12)
             control
         }
+        .frame(height: 32)
     }
 }

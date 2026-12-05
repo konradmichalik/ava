@@ -1,20 +1,24 @@
 import SwiftUI
 
-/// Tabler Icons (MIT), outline, bundled as template image sets in `Assets.xcassets/Icons`.
+/// Tabler Icons (MIT), outline unless named `-filled`, bundled as template image sets in `Assets.xcassets/Icons`.
 /// Regenerate with `scripts/fetch-tabler-icons.sh`; the raw value is the asset name.
 enum TablerIcon: String, CaseIterable {
-    case adjustments = "adjustments-horizontal"
     case reset = "arrow-back-up"
+    case bolt
+    case chevronDown = "chevron-down"
+    case chevronRight = "chevron-right"
     case circleCheck = "circle-check"
     case code
     case copy
     case crop
-    case screen = "device-desktop"
     case eye
     case export = "file-export"
     case folder
     case folderOpen = "folder-open"
-    case upload
+    case movie
+    case photo
+    case pause = "player-pause-filled"
+    case play = "player-play-filled"
 }
 
 /// A bundled icon at an explicit size. Decorative by default: it sits next to a word that carries the label.

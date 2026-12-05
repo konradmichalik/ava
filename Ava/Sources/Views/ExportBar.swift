@@ -18,7 +18,7 @@ struct ExportBar: View {
             } else if let result = state.lastExport {
                 ExportResultView(result: result)
                     .onAppear {
-                        AccessibilityNotification.Announcement("Exported \(result.plan.formats.count) files").post()
+                        AccessibilityNotification.Announcement("Exported \(Formatting.files(result.plan.formats.count))").post()
                     }
             }
             HStack(spacing: 8) {
@@ -34,12 +34,12 @@ struct ExportBar: View {
                 } label: {
                     TablerLabel(exportTitle, icon: .export).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Color.avaAccentStrong)
+                .avaPrimaryButton()
                 .disabled(!state.canExport)
             }
             .controlSize(.large)
         }
+        .buttonBorderShape(.capsule)
         .padding(16)
     }
 
@@ -60,11 +60,11 @@ private struct ExportResultView: View {
     let result: ExportResult
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 TablerIconView(.circleCheck)
-                    .foregroundStyle(.green)
-                Text(result.plan.formats.count == 1 ? "Exported 1 file" : "Exported \(result.plan.formats.count) files")
+                    .foregroundStyle(Color.avaAccentText)
+                Text("Exported \(Formatting.files(result.plan.formats.count))")
                     .font(.system(size: 13, weight: .medium))
                 Spacer()
                 Text(result.plan.directory.lastPathComponent)
