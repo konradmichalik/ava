@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ava: videos, small and smiling</title>
+  <meta name="description" content="A native macOS app that turns a video or screen recording into animated AVIF, WebP and GIF and shows every file size before you export.">
+  <link rel="canonical" href="https://konradmichalik.github.io/ava/">
+  <meta name="theme-color" content="#FAFAFC" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ava">
+  <meta property="og:title" content="Ava: videos, small and smiling">
+  <meta property="og:description" content="Turn a video into AVIF, WebP and GIF on your Mac and see every file size before you export. Free and open source.">
+  <meta property="og:url" content="https://konradmichalik.github.io/ava/">
+  <meta property="og:image" content="https://konradmichalik.github.io/ava/ava-logo.png">
+  <meta property="og:image:alt" content="The Ava mark: a violet rounded square with two dots and a downward play triangle that form a smile">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:image" content="https://konradmichalik.github.io/ava/ava-logo.png">
+  <meta name="twitter:title" content="Ava: videos, small and smiling">
+  <meta name="twitter:description" content="Turn a video into AVIF, WebP and GIF on your Mac and see every file size before you export.">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-mark" viewBox="0 0 128 128">
+      <rect width="128" height="128" rx="30" fill="var(--logo-tile)"/>
+      <circle cx="40" cy="50" r="12" fill="var(--logo-ink)"/>
+      <circle cx="88" cy="50" r="12" fill="var(--logo-ink)"/>
+      <path d="M46 74H82L64 102Z" fill="var(--logo-ink)" stroke="var(--logo-ink)" stroke-width="8" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24"><path d="M15 8h.01"/><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12"/><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5"/><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"/></symbol>
+    <symbol id="i-movie" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12"/><path d="M8 4l0 16"/><path d="M16 4l0 16"/><path d="M4 8l4 0"/><path d="M4 16l4 0"/><path d="M4 12l16 0"/><path d="M16 8l4 0"/><path d="M16 16l4 0"/></symbol>
+    <symbol id="i-crop" viewBox="0 0 24 24"><path d="M8 5v10a1 1 0 0 0 1 1h10"/><path d="M5 8h10a1 1 0 0 1 1 1v10"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M7 8l-4 4l4 4"/><path d="M17 8l4 4l-4 4"/><path d="M14 4l-4 16"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/></symbol>
+    <symbol id="i-export" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M11.5 21h-4.5a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v5m-5 6h7m-3 -3l3 3l-3 3"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="#top" aria-label="Ava, back to top">
+        <svg class="mark" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><use href="#i-mark"/></svg>
+        <span class="wordmark">ava</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="#formats">Formats</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/konradmichalik/ava">GitHub</a>
+      </nav>
+      <a class="pill pill-tint" href="#install">Download</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="dots" aria-hidden="true"></div>
+      <div class="wrap hero-row">
+        <div class="hero-copy">
+          <h1>Videos, small and smiling.</h1>
+          <p class="lede">Ava turns a video or screen recording into animated AVIF, WebP and GIF, and shows every file size before you export.</p>
+          <p class="actions">
+            <a class="pill pill-primary" href="https://github.com/konradmichalik/ava/releases/latest">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-export"/></svg>
+              Download for Mac
+            </a>
+          </p>
+          <p class="small">Free and open source · macOS 15 or later on Apple Silicon</p>
+        </div>
+        <svg class="hero-logo" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><use href="#i-mark"/></svg>
+      </div>
+    </section>
+
+    <section class="shot wrap" aria-labelledby="shot-h">
+      <h2 id="shot-h" class="label">The answer before export</h2>
+      <figure class="window" role="img" aria-label="The Ava editor with a screen recording: AVIF 412 KB, WebP 655 KB and GIF 3.1 MB, each with a bar on one shared scale.">
+        <div class="titlebar">
+          <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="title"><svg class="mark" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><use href="#i-mark"/></svg>screen-recording.mov</span>
+        </div>
+        <div class="panes">
+          <div class="stage">
+            <div class="video"></div>
+            <div class="trim">
+              <span class="play" aria-hidden="true"></span>
+              <span class="track"><span class="range"></span><span class="handle"></span><span class="handle end"></span></span>
+            </div>
+          </div>
+          <div class="inspector">
+            <p class="label">Formats · Estimated</p>
+            <ul class="rows">
+              <li><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg><b>AVIF</b><span>412 KB</span><i style="--w: 13%"></i></li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-photo"/></svg><b>WebP</b><span>655 KB</span><i style="--w: 21%"></i></li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-movie"/></svg><b>GIF</b><span>3.1 MB</span><i style="--w: 100%"></i></li>
+            </ul>
+            <span class="pill pill-primary pill-fake">Export 3 Files…</span>
+          </div>
+        </div>
+      </figure>
+      <p class="caption">Example values.</p>
+    </section>
+
+    <section class="formats wrap" id="formats" aria-labelledby="formats-h">
+      <h2 id="formats-h" class="big">Three formats, one export.</h2>
+      <div class="cards">
+        <article class="card">
+          <svg class="icon icon-lg" aria-hidden="true"><use href="#i-bolt"/></svg>
+          <h3>AVIF</h3>
+          <p>The smallest file in almost every case. Pick quality, chroma and encoder effort. 4:4:4 keeps coloured text sharp.</p>
+        </article>
+        <article class="card">
+          <svg class="icon icon-lg" aria-hidden="true"><use href="#i-photo"/></svg>
+          <h3>WebP</h3>
+          <p>Works in every current browser and many apps that do not read AVIF yet. One quality slider.</p>
+        </article>
+        <article class="card">
+          <svg class="icon icon-lg" aria-hidden="true"><use href="#i-movie"/></svg>
+          <h3>GIF</h3>
+          <p>For places that only take GIF, like some chat apps and issue trackers. Encoded with gifski for clean colours.</p>
+        </article>
+      </div>
+      <ul class="features">
+        <li><svg class="icon" aria-hidden="true"><use href="#i-crop"/></svg><span><b>Trim and crop.</b> Drag the handles, pick 1:1, 4:3, 16:9 or 9:16, set width, frame rate, speed and loop.</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg><span><b>Preview first.</b> See a sample at final quality before you spend the time on the full encode.</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg><span><b>Copy the picture tag.</b> Export several formats side by side and paste a ready <code class="inline">&lt;picture&gt;</code> element into your page.</span></li>
+      </ul>
+    </section>
+
+    <section class="install" id="install" aria-labelledby="install-h">
+      <div class="wrap">
+        <h2 id="install-h" class="big">Install</h2>
+        <div class="cmd">
+          <code>brew install konradmichalik/tap/ava</code>
+          <button class="copy" type="button" data-cmd="brew install konradmichalik/tap/ava" aria-label="Copy the Homebrew command">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>
+          </button>
+        </div>
+        <p class="status" role="status" aria-live="polite"></p>
+        <p>Or download the app from the <a href="https://github.com/konradmichalik/ava/releases/latest">releases page</a>. Ava is not notarized: if macOS blocks the first launch of a download, allow it under System Settings, Privacy &amp; Security. Requires macOS 15 or later on Apple Silicon. <a href="https://github.com/konradmichalik/ava/blob/main/CONTRIBUTING.md">Build from source</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <a class="brand brand-small" href="#top" aria-label="Ava, back to top">
+        <svg class="mark" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><use href="#i-mark"/></svg>
+        <span class="wordmark">ava</span>
+      </a>
+      <nav aria-label="Footer">
+        <a href="https://github.com/konradmichalik/ava">GitHub</a>
+        <a href="https://github.com/konradmichalik/ava/releases">Releases</a>
+        <a href="https://github.com/konradmichalik/ava/blob/main/LICENSE">License</a>
+      </nav>
+    </div>
+  </footer>
+  <script src="main.js"></script>
+</body>
+</html>
