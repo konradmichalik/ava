@@ -83,7 +83,7 @@ Tabler outline, stroke 1.75, 16 pt in the app, 20 to 24 on the landing page. Ico
 
 ## 7. Components
 
-**Window.** Standard macOS traffic lights, title centred with the 14 px logo mark left of the file name.
+**Window.** Standard macOS traffic lights, title centred with the 14 px logo mark left of the file name. In the editor the title bar is one colour across the window and a hairline closes it; the inspector tint starts below that line.
 
 **Empty state.** Dashed 24 px drop zone on `#FAFAFC` with the dot grid, tilted logo (96 px), title "Drop a video", one line of help, a pill button "Open Video…" and the hint "or ⌘O".
 
