@@ -26,3 +26,14 @@ make clean    # Remove build output and the generated project
 </details>
 
 `project.yml` is the source of truth for the Xcode project; never edit `Ava.xcodeproj` by hand. UI changes follow [docs/design/rules.md](docs/design/rules.md).
+
+## Documentation
+
+| Page | What's inside |
+|---|---|
+| [Concept](docs/concept.md) | The design document |
+| [Roadmap](docs/roadmap.md) | Milestones and decisions |
+| [Spike results](docs/spike.md) | Encoder sizes and timings against ffmpeg |
+| [Design guidelines](docs/design/guidelines.md) | The binding design source: principles, logo, colour, type, components |
+| [Design rules](docs/design/rules.md) | How the guidelines map onto SwiftUI, known gaps |
+| [Release process](docs/release.md) | Versioning, tagging, what the workflow automates |

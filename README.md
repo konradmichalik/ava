@@ -14,32 +14,18 @@ A native macOS app that turns a video into animated AVIF, WebP or GIF. Drop a cl
 brew install konradmichalik/tap/ava
 ```
 
-> Not published yet, see the [roadmap](docs/roadmap.md). Until then, see [CONTRIBUTING.md](CONTRIBUTING.md) to build from source.
-
 ### Requirements
 
 - macOS 15 or later on Apple Silicon
-- To build: Xcode 16+ and Rust (`rustup`), see [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## 🚀 Quick start
 
-```bash
-make setup && make run
-```
+<img src="docs/images/screenshot.png" width="800" alt="Ava with a clip loaded: the input details, output settings and the estimated size of AVIF and WebP">
 
 1. Drop a video on the window or the Dock icon, open it with <kbd>⌘O</kbd>, or right-click it in Finder and choose Open With → Ava, or "Open in Ava" among the services at the bottom of the menu.
 2. Trim with the two handles, crop with the crop button, pick width, frame rate, speed and loop.
-3. Switch formats on or off. Each row shows the estimated size; open a row to change its options and preview a sample at final quality.
-4. Export with <kbd>⌘S</kbd>. Afterwards "Copy" puts the first exported file (AVIF before WebP before GIF) on the pasteboard, and with two or more formats "Copy &lt;picture&gt;" copies the snippet.
-
-| Page | What's inside |
-|---|---|
-| [Concept](docs/concept.md) | The design document |
-| [Roadmap](docs/roadmap.md) | Milestones and decisions |
-| [Spike results](docs/spike.md) | Encoder sizes and timings against ffmpeg |
-| [Design guidelines](docs/design/guidelines.md) | The binding design source: principles, logo, colour, type, components |
-| [Design rules](docs/design/rules.md) | How the guidelines map onto SwiftUI, known gaps |
-| [Release process](docs/release.md) | Versioning, tagging, what the workflow automates |
+3. Switch formats on or off. Each row shows the estimated saving and size; open a row to change its options and preview a sample at final quality.
+4. Export with <kbd>⌘S</kbd>. Afterwards the Copy menu puts one of the exported files on the pasteboard, and with two or more formats it also copies the `<picture>` element.
 
 ## 💎 Credits
 
