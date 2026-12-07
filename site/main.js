@@ -12,3 +12,42 @@ document.querySelectorAll('.copy').forEach((button) => {
     }, 2000);
   });
 });
+
+const shot = document.getElementById('shot');
+const motion = document.querySelector('.motion');
+const now = shot?.querySelector('.now');
+const head = shot?.querySelector('.head');
+const LOOP_MS = 6000;
+
+if (shot && motion && now && head) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const setRunning = (running) => {
+    shot.classList.toggle('is-running', running);
+    motion.textContent = running ? 'Pause preview' : 'Play preview';
+  };
+
+  const tick = () => {
+    const animation = head.getAnimations()[0];
+    if (animation && shot.classList.contains('is-running')) {
+      const seconds = (Number(animation.currentTime) % LOOP_MS) / 1000;
+      now.textContent = `0:0${seconds.toFixed(1)}`;
+    }
+    requestAnimationFrame(tick);
+  };
+
+  const toggle = () => {
+    shot.classList.add('is-live');
+    setRunning(!shot.classList.contains('is-running'));
+  };
+
+  motion.addEventListener('click', toggle);
+  shot.querySelector('.video').addEventListener('click', toggle);
+  shot.querySelector('.play').addEventListener('click', toggle);
+
+  // Like the app, the preview starts paused under Reduce Motion.
+  if (!reduced) {
+    shot.classList.add('is-live');
+  }
+  setRunning(!reduced);
+  requestAnimationFrame(tick);
+}

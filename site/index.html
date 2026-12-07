@@ -39,6 +39,14 @@
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"/></symbol>
     <symbol id="i-code" viewBox="0 0 24 24"><path d="M7 8l-4 4l4 4"/><path d="M17 8l4 4l-4 4"/><path d="M14 4l-4 16"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/></symbol>
+    <symbol id="i-width" viewBox="0 0 24 24"><path d="M7 8l-4 4l4 4"/><path d="M17 8l4 4l-4 4"/><path d="M3 12l18 0"/></symbol>
+    <symbol id="i-stack" viewBox="0 0 24 24"><path d="M12 4l-8 4l8 4l8 -4l-8 -4"/><path d="M4 12l8 4l8 -4"/><path d="M4 16l8 4l8 -4"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M4 12v-3a3 3 0 0 1 3 -3h13m-3 -3l3 3l-3 3"/><path d="M20 12v3a3 3 0 0 1 -3 3h-13m3 3l-3 -3l3 -3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6l6 -6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4v16a1 1 0 0 0 1.524 .852l13 -8a1 1 0 0 0 0 -1.704l-13 -8a1 1 0 0 0 -1.524 .852z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 4h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h2a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2z"/><path d="M17 4h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h2a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2z"/></symbol>
     <symbol id="i-export" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M11.5 21h-4.5a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v5m-5 6h7m-3 -3l3 3l-3 3"/></symbol>
   </svg>
   <a class="skip" href="#main">Skip to content</a>
@@ -79,31 +87,61 @@
 
     <section class="shot wrap" aria-labelledby="shot-h">
       <h2 id="shot-h" class="label">The answer before export</h2>
-      <figure class="window" role="img" aria-label="The Ava editor with a screen recording: AVIF 412 KB, WebP 655 KB and GIF 3.1 MB, each with a size bar.">
+      <figure class="window" id="shot" role="img" aria-label="The Ava editor with a screen recording of 4.9 MB: the animated preview with a trim bar on the left, on the right the input, the output settings and the formats AVIF at 1.3 MB (73 % smaller) and WebP at 2.1 MB (56 % smaller), each with a size bar, and GIF switched off.">
         <div class="titlebar">
           <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="title"><svg class="mark" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><use href="#i-mark"/></svg>screen-recording.mov</span>
+          <span class="title"><svg class="mark" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><use href="#i-mark"/></svg>demo.mp4</span>
         </div>
         <div class="panes">
           <div class="stage">
-            <div class="video"></div>
+            <div class="backdrop">
+              <div class="video"><div class="fx"></div></div>
+            </div>
             <div class="trim">
-              <span class="play" aria-hidden="true"></span>
-              <span class="track"><span class="range"></span><span class="handle"></span><span class="handle end"></span></span>
+              <span class="play" aria-hidden="true">
+                <svg class="icon icon-fill play-on" focusable="false"><use href="#i-play"/></svg>
+                <svg class="icon icon-fill play-off" focusable="false"><use href="#i-pause"/></svg>
+              </span>
+              <div class="bar">
+                <span class="track"><span class="range"></span><span class="handle"></span><span class="handle end"></span><span class="head"></span></span>
+                <span class="times"><span>0:00.0</span><b class="now">0:01.5</b><span>0:06.0</span></span>
+              </div>
             </div>
           </div>
           <div class="inspector">
-            <p class="label">Formats</p>
-            <ul class="rows">
-              <li><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg><b>AVIF</b><span>412 KB</span><i style="--w: 13%"></i></li>
-              <li><svg class="icon" aria-hidden="true"><use href="#i-photo"/></svg><b>WebP</b><span>655 KB</span><i style="--w: 21%"></i></li>
-              <li><svg class="icon" aria-hidden="true"><use href="#i-movie"/></svg><b>GIF</b><span>3.1 MB</span><i style="--w: 100%"></i></li>
-            </ul>
-            <span class="pill pill-primary pill-fake">Export 3 Files…</span>
+            <div class="group">
+              <p class="label">Input</p>
+              <ul class="set">
+                <li><svg class="icon" aria-hidden="true"><use href="#i-movie"/></svg><span class="name">Video</span><span class="val">MP4 · 1280 × 800 px</span></li>
+                <li><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span class="name">Clip</span><span class="val">0:06.0 · 30 fps · 4.9 MB</span></li>
+              </ul>
+            </div>
+            <div class="group">
+              <p class="label">Output</p>
+              <ul class="set">
+                <li><svg class="icon" aria-hidden="true"><use href="#i-width"/></svg><span class="name">Width</span><span class="field">800</span><span class="unit">px</span></li>
+                <li><svg class="icon" aria-hidden="true"><use href="#i-stack"/></svg><span class="name">Frame rate</span><span class="field">12</span><span class="unit">fps</span></li>
+                <li><svg class="icon" aria-hidden="true"><use href="#i-loop"/></svg><span class="name">Speed · Loop</span><span class="val accent">1× · Forever<svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></span></li>
+                <li><svg class="icon" aria-hidden="true"><use href="#i-crop"/></svg><span class="name">Crop</span><span class="val">Free</span></li>
+              </ul>
+              <p class="summary"><span>800 × 500 px · 72 frames</span><span class="accent">Presets<svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></span></p>
+            </div>
+            <div class="group">
+              <p class="label">Formats</p>
+              <ul class="set formats-card">
+                <li><span class="switch on"></span><svg class="icon fmt" aria-hidden="true"><use href="#i-bolt"/></svg><b>AVIF</b><span class="save">−73 %</span><span class="size">1.3 MB</span><svg class="icon icon-sm chev" aria-hidden="true"><use href="#i-chevron"/></svg><i class="size-bar" style="--w: 27%"></i></li>
+                <li><span class="switch on"></span><svg class="icon fmt" aria-hidden="true"><use href="#i-photo"/></svg><b>WebP</b><span class="save">−56 %</span><span class="size">2.1 MB</span><svg class="icon icon-sm chev" aria-hidden="true"><use href="#i-chevron"/></svg><i class="size-bar" style="--w: 44%"></i></li>
+                <li class="off"><span class="switch"></span><svg class="icon fmt" aria-hidden="true"><use href="#i-movie"/></svg><b>GIF</b><span class="size">off</span><svg class="icon icon-sm chev" aria-hidden="true"><use href="#i-chevron"/></svg></li>
+              </ul>
+            </div>
+            <span class="pill pill-primary pill-fake"><svg class="icon" aria-hidden="true"><use href="#i-export"/></svg>Export 2 Files…</span>
           </div>
         </div>
       </figure>
-      <p class="caption">Example values.</p>
+      <p class="caption">
+        <span>Example values.</span>
+        <button class="motion" type="button">Pause preview</button>
+      </p>
     </section>
 
     <section class="formats wrap" id="formats" aria-labelledby="formats-h">

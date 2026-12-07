@@ -120,11 +120,11 @@ Tabler outline, stroke 1.75, 16 pt in the app, 20 to 24 on the landing page. Ico
 - Fluid, centred column, max width 1120. Content stacks on narrow screens.
 - Header: logo and wordmark left, tint "Download" pill right.
 - Hero: tilted logo that floats gently, headline "Videos, small and smiling.", one sentence of copy, a filled "Download for Mac" pill and a line with the requirement.
-- Product shot: a simplified editor window with the three size bars (labelled as an example).
+- Product shot: a copy of the current editor (Input and Output cards, format rows with the share saved, size and bar, Export button), labelled as example values. The preview loops the 6 s sample: the picture moves, the playhead runs and the time counts. A "Pause preview" button under the shot stops it; a click on the video or play button does the same.
 - Three format cards, then three feature lines (trim and crop, preview, copy the picture tag).
 - Footer: small logo, name and links.
 - Placeholders to fill before launch: download link, price or "Free", GitHub link, imprint link.
-- No decorative floating shapes. Motion is limited to the hero logo float and respects Reduce Motion.
+- No decorative floating shapes. Motion is limited to the hero logo float and the product shot preview. Under Reduce Motion the preview starts paused and the bars do not grow.
 
 ## 9. Voice
 
