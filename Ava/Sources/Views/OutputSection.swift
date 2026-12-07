@@ -4,34 +4,38 @@ import SwiftUI
 /// Shared settings: size, pace, loop and crop. Applies to every format.
 struct OutputSection: View {
     @EnvironmentObject private var state: AppState
+    @FocusState private var widthFocused: Bool
 
     private let speeds: [Double] = [0.5, 0.75, 1, 1.25, 1.5, 2, 3]
     private let loops: [(LoopCount, String)] = [(.forever, "Forever"), (.plays(1), "Once"), (.plays(2), "2 times"), (.plays(3), "3 times")]
 
     var body: some View {
         SectionCard(title: "Output", spacing: 0, verticalPadding: 4) {
-            SettingRow(title: "Width") {
+            SettingRow(title: "Width", icon: .arrowsHorizontal) {
                 HStack(spacing: 4) {
                     TextField("Original", value: $state.preferences.targetWidth, format: .number.grouping(.never))
                         .textFieldStyle(.roundedBorder)
                         .multilineTextAlignment(.trailing)
                         .frame(width: 64)
+                        .focused($widthFocused)
+                        .onSubmit { widthFocused = false }
+                        .onExitCommand { widthFocused = false }
                         .accessibilityLabel("Width in pixels, empty for the original width")
                     Text("px").foregroundStyle(.secondary)
                 }
             }
             Divider()
-            SettingRow(title: "Frame rate") {
+            SettingRow(title: "Frame rate", icon: .stack) {
                 Stepper(value: $state.preferences.fps, in: 1...50, step: 1) {
                     Text("\(Int(state.preferences.fps)) fps").monospacedDigit()
                 }
             }
             Divider()
-            SettingRow(title: "Speed · Loop") {
+            SettingRow(title: "Speed · Loop", icon: .loop) {
                 pace
             }
             Divider()
-            SettingRow(title: "Crop") {
+            SettingRow(title: "Crop", icon: .crop) {
                 crop
             }
         }
@@ -75,7 +79,7 @@ struct OutputSection: View {
             }
             .buttonStyle(.borderless)
             .foregroundStyle(state.isCropping ? Color.avaAccent : Color.secondary)
-            .help(state.isCropping ? "Finish cropping" : "Crop the video")
+            .avaTooltip(state.isCropping ? "Finish cropping" : "Crop the video")
             .accessibilityLabel(state.isCropping ? "Finish cropping" : "Crop the video")
         }
     }
@@ -83,14 +87,21 @@ struct OutputSection: View {
     private var summary: some View {
         HStack(spacing: 4) {
             if let geometry = state.outputGeometry {
-                Text("\(geometry.outputWidth) × \(geometry.outputHeight) px · \(state.frameCount) frames ·")
+                Text("\(geometry.outputWidth) × \(geometry.outputHeight) px · \(state.frameCount) frames")
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
-            Button("Screen recording preset") { state.applyScreenRecordingPreset() }
-                .buttonStyle(.plain)
-                .foregroundStyle(Color.avaAccentText)
-                .help("12 fps, at most 1200 px wide, AVIF with 4:4:4 chroma for sharp UI text")
+            Spacer(minLength: 8)
+            Menu("Presets") {
+                ForEach(Preset.allCases) { preset in
+                    Button(preset.summary) { state.apply(preset) }
+                }
+            }
+            .menuStyle(.borderlessButton)
+            .controlSize(.small)
+            .fixedSize()
+            .foregroundStyle(Color.avaAccentText)
+            .avaTooltip("Sets frame rate, width, quality and AVIF chroma in one step. Speed, loop and crop stay as they are.")
         }
         .font(.system(size: 11))
         .padding(.top, -8)

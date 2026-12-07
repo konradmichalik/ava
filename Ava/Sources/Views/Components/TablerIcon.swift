@@ -4,11 +4,11 @@ import SwiftUI
 /// Regenerate with `scripts/fetch-tabler-icons.sh`; the raw value is the asset name.
 enum TablerIcon: String, CaseIterable {
     case reset = "arrow-back-up"
+    case arrowsHorizontal = "arrows-horizontal"
     case bolt
     case chevronDown = "chevron-down"
     case chevronRight = "chevron-right"
-    case circleCheck = "circle-check"
-    case code
+    case clock
     case copy
     case crop
     case eye
@@ -17,6 +17,8 @@ enum TablerIcon: String, CaseIterable {
     case folderOpen = "folder-open"
     case movie
     case photo
+    case loop = "repeat"
+    case stack = "stack-2"
     case pause = "player-pause-filled"
     case play = "player-play-filled"
 }

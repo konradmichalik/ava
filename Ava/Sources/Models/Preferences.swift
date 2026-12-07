@@ -23,13 +23,21 @@ struct Preferences: Codable, Equatable {
         return settings
     }
 
-    /// UI captures have sharp colored text: 4:2:0 smears it, high frame rates only add bytes.
-    func applyingScreenRecordingPreset(sourceWidth: Int) -> Preferences {
-        var preset = self
-        preset.fps = 12
-        preset.targetWidth = min(targetWidth ?? sourceWidth, sourceWidth, 1200)
-        preset.formats[.avif]?.chroma = .yuv444
-        return preset
+    /// Never enlarges: a width the user already chose below the preset's limit stays.
+    func applying(_ preset: Preset, sourceWidth: Int) -> Preferences {
+        var result = self
+        result.fps = preset.fps
+        result.targetWidth = min(targetWidth ?? sourceWidth, sourceWidth, preset.maxWidth)
+        for format in OutputFormat.allCases {
+            if let quality = preset.quality(for: format) {
+                result.formats[format]?.quality = quality
+            }
+        }
+        result.formats[.avif]?.chroma = preset.chroma
+        if let speed = preset.avifSpeed {
+            result.formats[.avif]?.avifSpeed = speed
+        }
+        return result
     }
 }
 

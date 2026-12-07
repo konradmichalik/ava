@@ -86,8 +86,8 @@ extension AppState {
 
     // MARK: - After export
 
-    func copyPrimaryFile() {
-        guard let result = lastExport, let format = result.plan.primary else { return }
+    func copyFile(_ format: OutputFormat) {
+        guard let result = lastExport, result.plan.formats.contains(format) else { return }
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.writeObjects([result.plan.url(for: format) as NSURL])

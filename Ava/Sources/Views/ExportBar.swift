@@ -21,23 +21,14 @@ struct ExportBar: View {
                         AccessibilityNotification.Announcement("Exported \(Formatting.files(result.plan.formats.count))").post()
                     }
             }
-            HStack(spacing: 8) {
-                if state.lastExport != nil {
-                    Button {
-                        state.revealExport()
-                    } label: {
-                        TablerLabel("Show in Finder", icon: .folder).frame(maxWidth: .infinity)
-                    }
-                }
-                Button {
-                    state.export()
-                } label: {
-                    TablerLabel(exportTitle, icon: .export).frame(maxWidth: .infinity)
-                }
-                .avaPrimaryButton()
-                .disabled(!state.canExport)
+            Button {
+                state.export()
+            } label: {
+                TablerLabel(exportTitle, icon: .export).frame(maxWidth: .infinity)
             }
+            .avaPrimaryButton()
             .controlSize(.large)
+            .disabled(!state.canExport)
         }
         .buttonBorderShape(.capsule)
         .padding(16)
@@ -61,35 +52,43 @@ private struct ExportResultView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                TablerIconView(.circleCheck)
-                    .foregroundStyle(Color.avaAccentText)
-                Text("Exported \(Formatting.files(result.plan.formats.count))")
+            HStack(spacing: 8) {
+                AvaLogo(size: 20, blinksContinuously: true)
+                Text("Done! \(Formatting.files(result.plan.formats.count)) exported")
                     .font(.system(size: 13, weight: .medium))
-                Spacer()
-                Text(result.plan.directory.lastPathComponent)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                Spacer(minLength: 0)
             }
             HStack(spacing: 8) {
-                if let primary = result.plan.primary {
-                    Button {
-                        state.copyPrimaryFile()
-                    } label: {
-                        TablerLabel("Copy \(primary.displayName)", icon: .copy).frame(maxWidth: .infinity)
-                    }
-                    .help("Copies the \(primary.displayName) file")
-                }
-                if result.plan.formats.count > 1 {
-                    Button {
-                        state.copyPictureSnippet()
-                    } label: {
-                        TablerLabel("Copy <picture>", icon: .code).frame(maxWidth: .infinity)
-                    }
-                    .help("Copies a <picture> element with every exported format")
+                copyMenu
+                Button {
+                    state.revealExport()
+                } label: {
+                    TablerLabel("Show in Finder", icon: .folder).frame(maxWidth: .infinity)
                 }
             }
         }
+    }
+
+    /// One menu for every copy action, so the bar does not grow with the number of formats.
+    private var copyMenu: some View {
+        Menu {
+            ForEach(result.plan.formats) { format in
+                Button("Copy \(format.displayName) File") {
+                    state.copyFile(format)
+                    AccessibilityNotification.Announcement("Copied \(format.displayName) file").post()
+                }
+            }
+            if result.plan.formats.count > 1 {
+                Button("Copy <picture> Element") {
+                    state.copyPictureSnippet()
+                    AccessibilityNotification.Announcement("Copied picture element").post()
+                }
+            }
+        } label: {
+            TablerLabel("Copy", icon: .copy).frame(maxWidth: .infinity)
+        }
+        .menuStyle(.button)
+        .frame(maxWidth: .infinity)
+        .accessibilityLabel("Copy")
     }
 }

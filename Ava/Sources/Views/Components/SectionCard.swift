@@ -29,10 +29,13 @@ struct SectionCard<Content: View>: View {
 /// Title leading, control trailing, 32 pt high so rows line up across the card.
 struct SettingRow<Control: View>: View {
     let title: String
+    let icon: TablerIcon
     @ViewBuilder let control: Control
 
     var body: some View {
-        HStack {
+        HStack(spacing: 8) {
+            TablerIconView(icon)
+                .foregroundStyle(Color.avaAccent)
             Text(title)
                 .font(.system(size: 13))
             Spacer(minLength: 12)

@@ -17,9 +17,4 @@ struct ExportPlan: Equatable {
     func url(for format: OutputFormat) -> URL {
         directory.appendingPathComponent("\(baseName).\(format.fileExtension)")
     }
-
-    /// What Copy puts on the pasteboard: the first exported format in the order AVIF, WebP, GIF.
-    var primary: OutputFormat? {
-        formats.first
-    }
 }

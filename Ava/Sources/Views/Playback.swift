@@ -8,6 +8,8 @@ final class Playback: ObservableObject {
     @Published private(set) var isPlaying = false
     /// Source seconds of the frame on screen.
     @Published private(set) var time: Double = 0
+    /// Counts user toggles, so the stage can flash the new state without reacting to loading or autoplay.
+    @Published private(set) var toggles = 0
 
     private(set) var isScrubbing = false
     private var looper: AVPlayerLooper?
@@ -56,6 +58,14 @@ final class Playback: ObservableObject {
         player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: tolerance, toleranceAfter: tolerance)
     }
 
+    /// Jumps to a source second inside the trim range, keeping play or pause as the user left it.
+    func seek(to seconds: Double) {
+        guard !isScrubbing else { return }
+        time = seconds
+        let tolerance = CMTime(seconds: 0.05, preferredTimescale: 600)
+        player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: tolerance, toleranceAfter: tolerance)
+    }
+
     func endScrub(url: URL, range: ClosedRange<Double>) {
         guard isScrubbing else { return }
         isScrubbing = false
@@ -76,6 +86,7 @@ final class Playback: ObservableObject {
     }
 
     func toggle() {
+        toggles += 1
         if isPlaying {
             pause()
         } else {

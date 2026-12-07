@@ -6,9 +6,12 @@ struct AvaLogo: View {
     var size: CGFloat = 96
     /// Plays the launch sequence once: tile pops in, dots follow, smile drops in, both dots blink.
     var animatesOnAppear = false
+    /// Blinks both dots every few seconds for as long as the view is on screen. Static with Reduce Motion.
+    var blinksContinuously = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var phase = launchPlayed ? Phase.done : Phase.hidden
+    @State private var isBlinking = false
     /// The launch sequence runs once per app run, not every time the empty window comes back.
     private static var launchPlayed = false
 
@@ -20,8 +23,8 @@ struct AvaLogo: View {
                 .scaleEffect(shown >= .tile ? 1 : 0.5)
                 .rotationEffect(.degrees(shown >= .tile ? 0 : -12))
                 .opacity(shown >= .tile ? 1 : 0)
-            dot(x: 40, isVisible: shown >= .firstDot, isBlinking: shown == .blink)
-            dot(x: 88, isVisible: shown >= .secondDot, isBlinking: shown == .blink)
+            dot(x: 40, isVisible: shown >= .firstDot, isBlinking: shown == .blink || isBlinking)
+            dot(x: 88, isVisible: shown >= .secondDot, isBlinking: shown == .blink || isBlinking)
             Smile()
                 .fill(Color.avaLogoInk)
                 .overlay(Smile().stroke(Color.avaLogoInk, style: StrokeStyle(lineWidth: 8, lineJoin: .round)))
@@ -34,6 +37,18 @@ struct AvaLogo: View {
         .frame(width: size, height: size)
         .accessibilityHidden(true)
         .task { await playLaunchSequence() }
+        .task(id: reduceMotion) { await blinkForever() }
+    }
+
+    private func blinkForever() async {
+        guard blinksContinuously, !reduceMotion else { return }
+        let blink = Animation.easeInOut(duration: 0.07)
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(2.4))
+            withAnimation(blink) { isBlinking = true }
+            try? await Task.sleep(for: .seconds(0.12))
+            withAnimation(blink) { isBlinking = false }
+        }
     }
 
     private var isAnimated: Bool {

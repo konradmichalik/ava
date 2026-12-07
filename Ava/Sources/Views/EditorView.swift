@@ -10,11 +10,12 @@ struct EditorView: View {
     var body: some View {
         HStack(spacing: 0) {
             stage
-                .padding(EdgeInsets(top: 4, leading: 16, bottom: 16, trailing: 16))
+                .padding(16)
             Divider()
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
+                        InputSection()
                         OutputSection()
                         FormatsSection()
                     }
@@ -33,21 +34,8 @@ struct EditorView: View {
         if let url = state.videoURL, let info = state.info {
             VStack(spacing: 12) {
                 ZStack {
-                    LoopingPlayerView(player: playback.player)
-                    CropOverlay(crop: $state.crop, videoSize: info.size, aspect: state.cropAspect, isEditing: state.isCropping)
-                    if !state.isCropping {
-                        // Mouse shortcut on top of the AppKit player; the play button stays the accessible control.
-                        Color.clear
-                            .contentShape(Rectangle())
-                            .onTapGesture { playback.toggle() }
-                            .help(playback.isPlaying ? "Click to pause" : "Click to play")
-                            .accessibilityHidden(true)
-                    }
-                }
-                .background(.black)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                if let result = state.lastExport, !state.isCropping {
-                    ExportDonePill(result: result, original: state.trimmedSourceBytes)
+                    stageBackdrop
+                    video(size: info.size)
                 }
                 if state.isCropping {
                     CropToolbar()
@@ -58,7 +46,8 @@ struct EditorView: View {
                         TrimBar(
                             range: $state.trim, duration: info.duration, playhead: playback.time,
                             onScrub: { playback.scrub(url: url, duration: info.duration, to: $0) },
-                            onScrubEnd: { playback.endScrub(url: url, range: state.trim) }
+                            onScrubEnd: { playback.endScrub(url: url, range: state.trim) },
+                            onSeek: { playback.seek(to: $0) }
                         )
                     }
                     .frame(height: 50)
@@ -69,6 +58,35 @@ struct EditorView: View {
             }
             .onChange(of: state.preferences.speed, initial: true) { _, speed in playback.setSpeed(speed) }
         }
+    }
+}
+
+extension EditorView {
+    /// The dot grid of the empty window, so the space around a video that does not fill the stage is not a black frame.
+    private var stageBackdrop: some View {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .fill(.background.secondary)
+            .overlay { DotGrid().clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)) }
+    }
+
+    /// The video at its own aspect ratio, so its rounded corners sit on the picture itself.
+    private func video(size: CGSize) -> some View {
+        ZStack {
+            LoopingPlayerView(player: playback.player)
+            PlaybackFlash(playback: playback)
+            CropOverlay(crop: $state.crop, videoSize: size, aspect: state.cropAspect, isEditing: state.isCropping)
+            if !state.isCropping {
+                // Mouse shortcut on top of the AppKit player; the play button stays the accessible control.
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { playback.toggle() }
+                    .help(playback.isPlaying ? "Click to pause" : "Click to play")
+                    .accessibilityHidden(true)
+            }
+        }
+        .aspectRatio(size, contentMode: .fit)
+        .background(.black)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -93,34 +111,5 @@ private struct PlayButton: View {
         .keyboardShortcut(.space, modifiers: [])
         .help("Play / Pause (Space)")
         .accessibilityLabel(isPlaying ? "Pause" : "Play")
-    }
-}
-
-/// Violet confirmation under the video after an export, measured against the original file.
-private struct ExportDonePill: View {
-    let result: ExportResult
-    let original: Int
-
-    var body: some View {
-        HStack(spacing: 8) {
-            TablerIconView(.circleCheck, size: 20)
-                .foregroundStyle(Color.avaAccentText)
-            Text(message)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.avaAccentText)
-        }
-        .padding(.leading, 8)
-        .padding(.trailing, 16)
-        .frame(height: 36)
-        .background(Color.avaTint, in: Capsule())
-        .accessibilityElement(children: .combine)
-    }
-
-    private var message: String {
-        let files = Formatting.files(result.plan.formats.count)
-        guard original > 0, let smallest = result.sizes.values.min() else { return "Done! \(files)" }
-        let saving = 1 - Formatting.share(smallest, of: original)
-        guard saving > 0 else { return "Done! \(files)" }
-        return "Done! \(files), \(Formatting.percent(saving, digits: 0)) smaller than the original"
     }
 }

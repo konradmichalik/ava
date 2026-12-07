@@ -12,8 +12,8 @@ BASE="https://cdn.jsdelivr.net/npm/@tabler/icons@${VERSION}/icons"
 DEST="$(cd "$(dirname "$0")/.." && pwd)/Ava/Assets.xcassets/Icons"
 
 ICONS=(
-  arrow-back-up bolt chevron-down chevron-right circle-check code copy crop eye file-export
-  folder folder-open movie photo filled:player-pause filled:player-play
+  arrow-back-up arrows-horizontal bolt chevron-down chevron-right clock copy crop eye file-export
+  folder folder-open movie photo repeat stack-2 filled:player-pause filled:player-play
 )
 
 tmp_download=""

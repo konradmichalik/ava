@@ -16,9 +16,4 @@ final class ExportPlanTests: XCTestCase {
 
         XCTAssertEqual(plan.baseName, "release.v2")
     }
-
-    func testPrimaryIsTheFirstSelectedFormatInPreferenceOrder() {
-        XCTAssertEqual(ExportPlan(chosen: URL(fileURLWithPath: "/a/b"), formats: [.gif, .webp]).primary, .webp)
-        XCTAssertEqual(ExportPlan(chosen: URL(fileURLWithPath: "/a/b"), formats: [.gif, .avif, .webp]).primary, .avif)
-    }
 }

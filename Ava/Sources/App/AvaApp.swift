@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Registered before launch finishes, so a service request that launches Ava is not dropped.
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSApp.servicesProvider = self
+        FieldFocusRelease.install()
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {

@@ -52,11 +52,39 @@ final class PreferencesTests: XCTestCase {
         preferences.targetWidth = nil
         preferences.fps = 30
 
-        let preset = preferences.applyingScreenRecordingPreset(sourceWidth: 2880)
+        let preset = preferences.applying(.screenRecording, sourceWidth: 2880)
 
         XCTAssertEqual(preset.formats[.avif]?.chroma, .yuv444)
         XCTAssertEqual(preset.fps, 12)
         XCTAssertEqual(preset.targetWidth, 1200)
-        XCTAssertEqual(preferences.applyingScreenRecordingPreset(sourceWidth: 800).targetWidth, 800)
+        XCTAssertEqual(preferences.applying(.screenRecording, sourceWidth: 800).targetWidth, 800)
+    }
+
+    func testSmallFilePresetLowersQualityAndWidthAndGoesBackTo420() {
+        var preferences = Preferences()
+        preferences.formats[.avif]?.chroma = .yuv444
+
+        let preset = preferences.applying(.smallFile, sourceWidth: 1920)
+
+        XCTAssertEqual(preset.fps, 10)
+        XCTAssertEqual(preset.targetWidth, 480)
+        XCTAssertEqual(preset.formats[.avif]?.quality, 45)
+        XCTAssertEqual(preset.formats[.avif]?.avifSpeed, 4)
+        XCTAssertEqual(preset.formats[.avif]?.chroma, .yuv420)
+    }
+
+    func testPresetsKeepWhatTheyDoNotOwn() {
+        var preferences = Preferences()
+        preferences.speed = 2
+        preferences.bounce = true
+        preferences.formats[.gif]?.enabled = true
+
+        let preset = preferences.applying(.smoothMotion, sourceWidth: 1920)
+
+        XCTAssertEqual(preset.speed, 2)
+        XCTAssertTrue(preset.bounce)
+        XCTAssertEqual(preset.formats[.gif]?.enabled, true)
+        XCTAssertEqual(preset.fps, 24)
+        XCTAssertEqual(preset.formats[.webp]?.quality, 80)
     }
 }

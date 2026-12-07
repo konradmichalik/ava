@@ -143,9 +143,9 @@ final class AppState: ObservableObject {
         isCropping = false
     }
 
-    func applyScreenRecordingPreset() {
-        let sourceWidth = outputGeometry.map { Int($0.cropPixels.width) } ?? 1200
-        preferences = preferences.applyingScreenRecordingPreset(sourceWidth: sourceWidth)
+    func apply(_ preset: Preset) {
+        let sourceWidth = outputGeometry.map { Int($0.cropPixels.width) } ?? preset.maxWidth
+        preferences = preferences.applying(preset, sourceWidth: sourceWidth)
     }
 
     // MARK: - Estimates

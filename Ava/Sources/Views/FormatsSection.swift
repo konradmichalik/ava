@@ -8,7 +8,7 @@ struct FormatsSection: View {
     @State private var expanded: OutputFormat?
 
     var body: some View {
-        SectionCard(title: title) {
+        SectionCard(title: "Formats") {
             ForEach(OutputFormat.allCases) { format in
                 FormatRow(format: format, largestSize: largestSize, isExpanded: expandedBinding(format))
                 if format != OutputFormat.allCases.last {
@@ -16,12 +16,6 @@ struct FormatsSection: View {
                 }
             }
         }
-    }
-
-    /// Sizes carry no approximation sign, so the label says when they are estimates.
-    private var title: String {
-        let hasEstimate = state.enabledFormats.keys.contains { state.displayedSize(for: $0)?.isExact == false }
-        return hasEstimate ? "Formats · Estimated" : "Formats"
     }
 
     /// After an export the bars show the exact sizes, before it the estimates.
@@ -64,12 +58,14 @@ private struct FormatRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .avaTooltip(state.displayedSize(for: format).map(sizeHelp) ?? "")
                 .accessibilityValue(accessibilityState)
                 .accessibilityHint(isExpanded ? "Hides the options" : "Shows quality and options")
                 .disabled(!isEnabled)
             }
             if isEnabled {
                 SizeBar(fraction: fraction)
+                    .avaTooltip("Size against the original file. A full bar is as large as the original.")
             }
             if isEnabled, isExpanded {
                 FormatOptions(format: format, settings: settings)
@@ -92,9 +88,13 @@ private struct FormatRow: View {
         state.preferences.formats[format]?.enabled ?? false
     }
 
+    /// Size against the original file, a full bar being as large as the original. Without a known original
+    /// the bar compares the formats with each other.
     private var fraction: Double {
-        guard let bytes = state.displayedSize(for: format)?.bytes, largestSize > 0 else { return 0 }
-        return Double(bytes) / Double(largestSize)
+        guard let bytes = state.displayedSize(for: format)?.bytes else { return 0 }
+        let reference = state.trimmedSourceBytes > 0 ? state.trimmedSourceBytes : largestSize
+        guard reference > 0 else { return 0 }
+        return min(Double(bytes) / Double(reference), 1)
     }
 
     @ViewBuilder
@@ -102,13 +102,29 @@ private struct FormatRow: View {
         if !isEnabled {
             Text("off").font(.system(size: 13)).foregroundStyle(.secondary)
         } else if let size = state.displayedSize(for: format) {
-            Text(Formatting.bytes(size.bytes))
-                .font(.system(size: 13).monospacedDigit())
-                .foregroundStyle(state.isEstimating && !size.isExact ? .secondary : .primary)
-                .help(sizeHelp(size))
+            let saving = saving(of: size)
+            let isUpdating = state.isEstimating && !size.isExact
+            HStack(spacing: 8) {
+                if let saving {
+                    Text("\u{2212}\(Formatting.percent(saving, digits: 0))")
+                        .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(isUpdating ? Color.secondary : Color.avaAccentText)
+                }
+                Text(Formatting.bytes(size.bytes))
+                    .font(.system(size: saving == nil ? 13 : 11).monospacedDigit())
+                    .foregroundStyle(saving == nil && !isUpdating ? Color.primary : Color.secondary)
+            }
         } else if state.isEstimating {
             ProgressView().controlSize(.mini)
         }
+    }
+
+    /// Share saved against the original, nil when the original is unknown or the file is not smaller.
+    private func saving(of size: DisplayedSize) -> Double? {
+        let original = state.trimmedSourceBytes
+        guard original > 0 else { return nil }
+        let saved = 1 - Formatting.share(size.bytes, of: original)
+        return saved > 0 ? saved : nil
     }
 
     /// Size against the original file; the estimate also says where it comes from.
@@ -142,12 +158,12 @@ private struct FormatOptions: View {
             if format == .avif {
                 OptionRow(title: "Chroma") {
                     AvaSegmented(title: "Chroma", selection: $settings.chroma, options: [(.yuv420, "4:2:0"), (.yuv444, "4:4:4")])
-                    .help("4:4:4 keeps colored text sharp and encodes with libaom, which is slower")
+                    .avaTooltip("4:4:4 keeps colored text sharp and encodes with libaom, which is slower")
                     Spacer(minLength: 0)
                 }
                 OptionRow(title: "Encoder") {
                     AvaSegmented(title: "Encoder effort", selection: $settings.avifSpeed, options: [(8, "Fast"), (6, "Balanced"), (4, "Small")])
-                    .help("Small takes longer and saves a few percent")
+                    .avaTooltip("Small takes longer and saves a few percent")
                     Spacer(minLength: 0)
                 }
             }
@@ -172,7 +188,7 @@ private struct FormatOptions: View {
         .disabled(state.loadingPreview != nil)
         .accessibilityLabel("Preview \(format.displayName)")
         .accessibilityValue(state.loadingPreview == format ? "Loading" : "")
-        .help("Preview \(format.displayName) at final quality")
+        .avaTooltip("Preview \(format.displayName) at final quality")
     }
 
     /// Whole numbers without `step:`, which would draw a hundred tick marks.
@@ -207,7 +223,7 @@ private struct SizeBar: View {
                 .overlay(alignment: .leading) {
                     Capsule()
                         .fill(Color.avaAccent)
-                        .frame(width: geometry.size.width * fraction)
+                        .frame(width: max(geometry.size.width * fraction, fraction > 0 ? 4 : 0))
                 }
         }
         .frame(height: 4)
