@@ -7,7 +7,7 @@
 | M1 | Spike: one XCFramework with libavif, SVT-AV1, libaom, libwebp, gifski; CLI; comparison with ffmpeg | done, see [spike.md](spike.md) |
 | M2 | App shell: drop, preview, trim, crop, AVIF export, settings persistence | builds |
 | M3 | WebP and GIF, size estimates, format preview, web bundle with `<picture>` snippet | builds |
-| M4 | Share extension, Services, app icon, Homebrew cask | Finder Open With, the "Open in Ava" service, Dock progress, app icon, release workflow and the tap's cask template done; share extension open |
+| M4 | Share extension, Services, app icon, Homebrew cask | Finder Open With, the "Open in Ava" service, Dock progress, app icon (Icon Composer bundle for macOS 26, PNG set before), release workflow and the tap's cask template done; share extension open |
 | v1.1 | Batch queue, public CLI, MP4 loop output, WebM input | open |
 
 `concept.md` holds the design.
@@ -15,8 +15,8 @@
 ## Verified so far
 
 - Core: 44 unit tests, including real encodes per format and frame extraction from a synthetic H.264 file
-- App: 28 unit tests for crop geometry, export file naming, preference persistence, size comparisons and icons
-- Launch, drop zone and editor checked with screenshots. Clicks and drags (crop, trim, export panel, preview sheet) are only covered by the logic tests, not by UI automation
+- App: 29 unit tests for crop geometry, export file naming, preference persistence, presets, size comparisons and icons
+- Launch, drop zone, the editor with the Input card, presets and export result checked with screenshots. Clicks and drags (crop, trim, export panel, preview sheet) are only covered by the logic tests, not by UI automation
 
 ## Decisions
 
