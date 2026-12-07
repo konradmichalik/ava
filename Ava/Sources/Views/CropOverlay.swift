@@ -29,6 +29,7 @@ struct CropOverlay: View {
                         .frame(width: rect.width, height: rect.height)
                         .offset(x: rect.minX, y: rect.minY)
                         .gesture(moveGesture(frame: frame))
+                        .pointerStyle(dragStart == nil ? .grabIdle : .grabActive)
                         .accessibilityLabel("Crop area")
                     ThirdsGrid()
                         .stroke(Color.white.opacity(0.5), lineWidth: 0.5)
@@ -43,6 +44,7 @@ struct CropOverlay: View {
                         .contentShape(Circle().inset(by: -10))
                         .offset(x: rect.maxX - 8, y: rect.maxY - 8)
                         .gesture(resizeGesture(frame: frame))
+                        .pointerStyle(dragStart == nil ? .grabIdle : .grabActive)
                         .help("Drag to resize the crop")
                         .accessibilityLabel("Crop corner")
                 }

@@ -8,24 +8,28 @@ struct EditorView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 0) {
-            stage
-                .padding(16)
+        VStack(spacing: 0) {
+            // The title bar stays one colour across the window, closed by a line under it.
             Divider()
-            VStack(spacing: 0) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        InputSection()
-                        OutputSection()
-                        FormatsSection()
-                    }
+            HStack(spacing: 0) {
+                stage
                     .padding(16)
-                }
                 Divider()
-                ExportBar()
+                VStack(spacing: 0) {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 16) {
+                            InputSection()
+                            OutputSection()
+                            FormatsSection()
+                        }
+                        .padding(16)
+                    }
+                    Divider()
+                    ExportBar()
+                }
+                .frame(width: 340)
+                .background(.background.secondary, ignoresSafeAreaEdges: [])
             }
-            .frame(width: 340)
-            .background(.background.secondary)
         }
     }
 

@@ -4,7 +4,9 @@ import SwiftUI
 /// Shared settings: size, pace, loop and crop. Applies to every format.
 struct OutputSection: View {
     @EnvironmentObject private var state: AppState
-    @FocusState private var widthFocused: Bool
+    @FocusState private var focusedField: Field?
+
+    private enum Field { case width, fps }
 
     private let speeds: [Double] = [0.5, 0.75, 1, 1.25, 1.5, 2, 3]
     private let loops: [(LoopCount, String)] = [(.forever, "Forever"), (.plays(1), "Once"), (.plays(2), "2 times"), (.plays(3), "3 times")]
@@ -17,17 +19,27 @@ struct OutputSection: View {
                         .textFieldStyle(.roundedBorder)
                         .multilineTextAlignment(.trailing)
                         .frame(width: 64)
-                        .focused($widthFocused)
-                        .onSubmit { widthFocused = false }
-                        .onExitCommand { widthFocused = false }
+                        .focused($focusedField, equals: .width)
+                        .onSubmit { focusedField = nil }
+                        .onExitCommand { focusedField = nil }
                         .accessibilityLabel("Width in pixels, empty for the original width")
                     Text("px").foregroundStyle(.secondary)
                 }
             }
             Divider()
             SettingRow(title: "Frame rate", icon: .stack) {
-                Stepper(value: $state.preferences.fps, in: 1...50, step: 1) {
-                    Text("\(Int(state.preferences.fps)) fps").monospacedDigit()
+                HStack(spacing: 4) {
+                    TextField("fps", value: fpsBinding, format: .number.precision(.fractionLength(0)))
+                        .textFieldStyle(.roundedBorder)
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 48)
+                        .focused($focusedField, equals: .fps)
+                        .onSubmit { focusedField = nil }
+                        .onExitCommand { focusedField = nil }
+                        .accessibilityLabel("Frame rate in frames per second")
+                    Text("fps").foregroundStyle(.secondary)
+                    Stepper("Frame rate", value: fpsBinding, in: 1...50, step: 1)
+                        .labelsHidden()
                 }
             }
             Divider()
@@ -61,6 +73,14 @@ struct OutputSection: View {
         .accessibilityValue(paceSummary)
     }
 
+    /// Typing 24 is one step instead of twelve clicks; whatever is typed stays between 1 and 50.
+    private var fpsBinding: Binding<Double> {
+        Binding(
+            get: { state.preferences.fps },
+            set: { state.preferences.fps = min(max($0.rounded(), 1), 50) }
+        )
+    }
+
     private var paceSummary: String {
         let loop = loops.first { $0.0 == state.preferences.loop }?.1 ?? ""
         let parts = ["\(state.preferences.speed.formatted())×", loop] + (state.preferences.bounce ? ["Bounce"] : [])
@@ -90,6 +110,7 @@ struct OutputSection: View {
                 Text("\(geometry.outputWidth) × \(geometry.outputHeight) px · \(state.frameCount) frames")
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
+                    .avaTooltip("Size and number of frames of the exported animation, after width, crop, trim, speed and frame rate.")
             }
             Spacer(minLength: 8)
             Menu("Presets") {

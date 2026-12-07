@@ -63,8 +63,9 @@ private struct ExportResultView: View {
                 Button {
                     state.revealExport()
                 } label: {
-                    TablerLabel("Show in Finder", icon: .folder).frame(maxWidth: .infinity)
+                    TablerLabel("Show in Finder", icon: .folder).avaSecondaryChrome()
                 }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -85,10 +86,14 @@ private struct ExportResultView: View {
                 }
             }
         } label: {
-            TablerLabel("Copy", icon: .copy).frame(maxWidth: .infinity)
+            HStack(spacing: 4) {
+                TablerLabel("Copy", icon: .copy)
+                TablerIconView(.chevronDown, size: 14)
+            }
+            .avaSecondaryChrome()
         }
-        .menuStyle(.button)
-        .frame(maxWidth: .infinity)
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
         .accessibilityLabel("Copy")
     }
 }
