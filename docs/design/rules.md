@@ -13,7 +13,7 @@ The screens these rules produce are listed in [screens.md](screens.md). The colo
 
 ## Logo
 
-A violet squircle with two white dots (first and last frame) and a downward Play triangle as a smile. Only Ava Violet and white, so it reads at 16 px. Dark mode swaps to `#A897FF` with `#17141F` ink. The mark is `AvaLogo`, drawn on the 128-unit grid of the design board; `scripts/make-app-icon.swift` renders the app icon from the same geometry.
+A violet squircle with two white dots (first and last frame) and a downward Play triangle as a smile. Only Ava Violet and white, so it reads at 16 px. Dark mode swaps to `#A897FF` with `#17141F` ink. The mark is `AvaLogo`, drawn on the 128-unit grid of the design board; `scripts/make-app-icon.swift` renders the app icon from the same geometry: the PNG set, and the Icon Composer bundle `Ava/AppIcon.icon` (violet fill, the dots and the smile as two white layers) that macOS 26 and later mask and light themselves.
 
 Launch animation, once in the empty window, about 0.9 s: the tile pops in, the dots follow, the smile drops in, both dots blink once. Under Reduce Motion the logo appears without it.
 

@@ -18,7 +18,12 @@ targets:
     type: application
     platform: macOS
     sources:
-      - Ava
+      - path: Ava
+        excludes:
+          - AppIcon.icon
+      # One file for the Icon Composer bundle, so Xcode 26 and later compile it instead of copying its layers.
+      - path: Ava/AppIcon.icon
+        type: file
     dependencies:
       - package: AvaCore
         product: AvaCore

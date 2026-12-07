@@ -1,0 +1,12 @@
+{
+  "fill" : { "solid" : "srgb:0.35686,0.24706,0.85098,1.00000" },
+  "groups" : [
+    {
+      "layers" : [
+        { "image-name" : "smile.svg", "name" : "smile" },
+        { "image-name" : "dots.svg", "name" : "dots" }
+      ]
+    }
+  ],
+  "supported-platforms" : { "squares" : [ "macOS" ] }
+}

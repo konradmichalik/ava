@@ -1,4 +1,6 @@
-// Renders the app icon PNGs from the logo geometry (128-unit grid, see AvaLogo.swift).
+// Renders the app icon from the logo geometry (128-unit grid, see AvaLogo.swift): the PNGs of AppIcon.appiconset
+// for macOS before 26, and the Icon Composer bundle Ava/AppIcon.icon, whose layers the system masks and lights
+// itself. Without the bundle, macOS 26 and later put the flat PNG icon on a grey plate.
 // Usage: swift scripts/make-app-icon.swift
 import AppKit
 
@@ -69,3 +71,30 @@ let contents = """
 """
 try contents.write(to: folder.appendingPathComponent("Contents.json"), atomically: true, encoding: .utf8)
 print("Wrote \(images.count) icons to \(folder.path)")
+
+/// Icon Composer layers on the full 1024 canvas, where the system supplies the squircle: 8 points per logo unit.
+let bundle = folder.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("AppIcon.icon")
+let layerFolder = bundle.appendingPathComponent("Assets")
+try FileManager.default.createDirectory(at: layerFolder, withIntermediateDirectories: true)
+let svgHead = #"<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">"#
+let dots = [40.0, 88.0].map { ##"<circle cx="\##($0 * 8)" cy="400" r="96" fill="#FFFFFF"/>"## }.joined()
+let smileLayer = ##"<path d="M368 592 L656 592 L512 816 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="64" stroke-linejoin="round"/>"##
+try "\(svgHead)\(dots)</svg>\n".write(to: layerFolder.appendingPathComponent("dots.svg"), atomically: true, encoding: .utf8)
+try "\(svgHead)\(smileLayer)</svg>\n".write(to: layerFolder.appendingPathComponent("smile.svg"), atomically: true, encoding: .utf8)
+let iconJSON = """
+{
+  "fill" : { "solid" : "srgb:0.35686,0.24706,0.85098,1.00000" },
+  "groups" : [
+    {
+      "layers" : [
+        { "image-name" : "smile.svg", "name" : "smile" },
+        { "image-name" : "dots.svg", "name" : "dots" }
+      ]
+    }
+  ],
+  "supported-platforms" : { "squares" : [ "macOS" ] }
+}
+
+"""
+try iconJSON.write(to: bundle.appendingPathComponent("icon.json"), atomically: true, encoding: .utf8)
+print("Wrote the Icon Composer bundle to \(bundle.path)")
