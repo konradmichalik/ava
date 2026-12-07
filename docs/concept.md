@@ -93,14 +93,14 @@ The main window answers one question before export: "which format gives me the s
 2. Preview loops in the left pane, with a trim bar underneath and a crop overlay on demand.
 3. The right pane holds the shared settings: width, fps, speed, loop, bounce.
 4. Below them sits one row per format: toggle, quality slider, estimated size, a small preview button.
-5. Export writes the selected files. Cmd+C copies the primary file, Cmd+S saves, "Copy `<picture>`" copies the snippet.
+5. Export writes the selected files. Cmd+S saves, the Copy menu copies a file per format or the `<picture>` snippet.
 
 **Live size estimate**
 
 - Encode a 1–2 second sample from the middle of the trimmed range with a fast preset, then extrapolate by duration.
 - Re-run debounced (about 300 ms) after any setting change, cancelling the previous run.
 - Show sizes as a compact bar per format, so the AVIF vs WebP vs GIF gap is visible at a glance.
-- Sizes carry no "≈"; the section label says "Formats · Estimated" until the export replaces them with exact sizes. The final encode uses a slower preset and usually lands a bit smaller.
+- Sizes carry no "≈"; the size tooltip says when a size is an estimate, until the export replaces it with the exact size. The final encode uses a slower preset and usually lands a bit smaller.
 
 **Format preview**
 
