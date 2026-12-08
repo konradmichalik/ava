@@ -118,7 +118,7 @@ Tabler outline, stroke 1.75, 16 pt in the app, 20 to 24 on the landing page. Ico
 ## 8. Landing page
 
 - Fluid, centred column, max width 1120. Content stacks on narrow screens.
-- Header: logo and wordmark left, tint "Download" pill right.
+- Header: logo and wordmark left, a sun or moon button that switches light and dark (follows the system until it is used, then remembers the choice), tint "Download" pill right.
 - Hero: tilted logo that floats gently, headline "Videos, small and smiling.", one sentence of copy, a filled "Download for Mac" pill and a line with the requirement.
 - Product shot: a copy of the current editor (Input and Output cards, format rows with the share saved, size and bar, Export button), labelled as example values. The preview loops the 6 s sample: the picture moves, the playhead runs and the time counts. A "Pause preview" button under the shot stops it; a click on the video or play button does the same.
 - Three format cards, then three feature lines (trim and crop, preview, copy the picture tag).

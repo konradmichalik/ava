@@ -51,3 +51,24 @@ if (shot && motion && now && head) {
   setRunning(!reduced);
   requestAnimationFrame(tick);
 }
+
+const themeButton = document.querySelector('.theme');
+if (themeButton) {
+  const root = document.documentElement;
+  const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+  const apply = (theme) => {
+    root.dataset.theme = theme;
+    themeButton.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+  };
+
+  apply(root.dataset.theme || (systemDark.matches ? 'dark' : 'light'));
+  themeButton.addEventListener('click', () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    apply(next);
+    try {
+      localStorage.setItem('theme', next);
+    } catch {
+      // The choice then only lasts for this visit.
+    }
+  });
+}
