@@ -62,9 +62,7 @@ private struct ExportProgressView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     HStack(spacing: 6) {
-                        ProgressView()
-                            .controlSize(.small)
-                            .frame(width: 16, height: 16)
+                        AvaSpinner()
                         Text(phase).font(.system(size: 13, weight: .semibold))
                     }
                     Text("Frame \(ExportStatus.frame(progress: progress, run: run)) of \(run.frames)")
