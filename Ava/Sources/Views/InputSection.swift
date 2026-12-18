@@ -6,7 +6,7 @@ struct InputSection: View {
     @EnvironmentObject private var state: AppState
 
     var body: some View {
-        if let info = state.info, state.exportRun != nil {
+        if let info = state.info, state.exportRun != nil || state.lastExport != nil {
             SectionCard(title: "Input", spacing: 0, verticalPadding: 12) {
                 Text("\(container) · \(Int(info.size.width)) × \(Int(info.size.height)) px · \(clip(info))")
                     .font(.system(size: 11).monospacedDigit())

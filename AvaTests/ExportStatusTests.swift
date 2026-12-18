@@ -39,14 +39,38 @@ final class ExportStatusTests: XCTestCase {
     }
 
     func testNoEstimateBeforeThereIsSomethingToExtrapolate() {
-        XCTAssertNil(ExportStatus.remaining(progress: 0.02, elapsed: 30))
-        XCTAssertNil(ExportStatus.remaining(progress: 0.5, elapsed: 1))
+        XCTAssertNil(ExportStatus.estimate(progress: 0.02, elapsed: 30))
+        XCTAssertNil(ExportStatus.estimate(progress: 0.5, elapsed: 1))
     }
 
-    func testRemainingExtrapolatesFromTheElapsedTime() {
-        XCTAssertEqual(ExportStatus.remaining(progress: 0.38, elapsed: 11), "About 18 s left")
-        XCTAssertEqual(ExportStatus.remaining(progress: 0.25, elapsed: 60), "About 3 min left")
-        XCTAssertEqual(ExportStatus.remaining(progress: 0.99, elapsed: 60), "Almost done")
+    func testEstimateExtrapolatesFromTheElapsedTime() throws {
+        let seconds = try XCTUnwrap(ExportStatus.estimate(progress: 0.38, elapsed: 11))
+        XCTAssertEqual(seconds, 17.9, accuracy: 0.1)
+    }
+
+    func testRemainingNamesSecondsMinutesAndTheEnd() {
+        XCTAssertEqual(ExportStatus.remaining(seconds: 18), "About 18 s left")
+        XCTAssertEqual(ExportStatus.remaining(seconds: 180), "About 3 min left")
+        XCTAssertEqual(ExportStatus.remaining(seconds: 181), "About 4 min left")
+        XCTAssertEqual(ExportStatus.remaining(seconds: 0.6), "Almost done")
+    }
+
+    func testFirstEstimateIsTakenAsIs() {
+        XCTAssertEqual(ExportStatus.settle(shown: nil, estimate: 42), 42)
+    }
+
+    func testCountdownTicksDownInsteadOfFollowingEveryWobble() {
+        XCTAssertEqual(ExportStatus.settle(shown: 20, estimate: 24), 19)
+        XCTAssertEqual(ExportStatus.settle(shown: 20, estimate: 15), 19)
+    }
+
+    func testCountdownFollowsARealChangeOfPace() {
+        XCTAssertEqual(ExportStatus.settle(shown: 20, estimate: 40), 40)
+        XCTAssertEqual(ExportStatus.settle(shown: 60, estimate: 20), 20)
+    }
+
+    func testCountdownStopsAtZero() {
+        XCTAssertEqual(ExportStatus.settle(shown: 0, estimate: 3), 0)
     }
 
     func testQuipsCycleAndNeverRunOut() {

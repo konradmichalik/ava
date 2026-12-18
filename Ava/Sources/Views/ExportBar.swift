@@ -61,7 +61,12 @@ private struct ExportProgressView: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(phase).font(.system(size: 13, weight: .semibold))
+                    HStack(spacing: 6) {
+                        ProgressView()
+                            .controlSize(.small)
+                            .frame(width: 16, height: 16)
+                        Text(phase).font(.system(size: 13, weight: .semibold))
+                    }
                     Text("Frame \(ExportStatus.frame(progress: progress, run: run)) of \(run.frames)")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
@@ -107,15 +112,19 @@ private struct ExportProgressView: View {
 private struct ExportRemaining: View {
     let progress: Double
     let run: ExportRun
+    @State private var seconds: Double?
 
     var body: some View {
         TimelineView(.periodic(from: run.started, by: 1)) { context in
-            let text = ExportStatus.remaining(progress: progress, elapsed: context.date.timeIntervalSince(run.started))
-            Text(text ?? " ")
+            Text(seconds.map(ExportStatus.remaining(seconds:)) ?? " ")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
                 .frame(height: 13, alignment: .leading)
+                .onChange(of: context.date) { _, date in
+                    guard let estimate = ExportStatus.estimate(progress: progress, elapsed: date.timeIntervalSince(run.started)) else { return }
+                    seconds = ExportStatus.settle(shown: seconds, estimate: estimate)
+                }
         }
         .accessibilityHidden(true)
     }

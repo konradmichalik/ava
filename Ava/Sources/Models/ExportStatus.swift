@@ -43,14 +43,27 @@ enum ExportStatus {
         return Int((min(max(share, 0), 1) * Double(run.frames)).rounded())
     }
 
-    /// Linear extrapolation. Nothing before 5 % and 2 s, when the number would jump around.
-    static func remaining(progress: Double, elapsed: TimeInterval) -> String? {
+    /// Seconds left by linear extrapolation. Nothing before 5 % and 2 s, when the number would jump around.
+    static func estimate(progress: Double, elapsed: TimeInterval) -> Double? {
         guard progress >= 0.05, elapsed >= 2 else { return nil }
-        let seconds = elapsed * (1 - progress) / progress
+        return elapsed * (1 - progress) / progress
+    }
+
+    /// Counts down by one second per tick and only follows a new estimate when it differs clearly,
+    /// because the raw estimate wobbles, most at the switch from decoding to encoding.
+    static func settle(shown: Double?, estimate: Double) -> Double {
+        guard let shown else { return estimate }
+        let countdown = max(shown - 1, 0)
+        let clearlySlower = estimate > countdown * 1.3 + 5
+        let clearlyFaster = estimate < countdown * 0.7 - 5
+        return clearlySlower || clearlyFaster ? estimate : countdown
+    }
+
+    static func remaining(seconds: Double) -> String {
         switch seconds {
-        case ..<5: return "Almost done"
-        case ..<60: return "About \(Int(seconds.rounded())) s left"
-        default: return "About \(Int((seconds / 60).rounded(.up))) min left"
+        case ..<5: "Almost done"
+        case ..<60: "About \(Int(seconds.rounded())) s left"
+        default: "About \(Int((seconds / 60).rounded(.up))) min left"
         }
     }
 
