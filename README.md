@@ -14,6 +14,12 @@ A native macOS app that turns a video into animated AVIF, WebP or GIF. Drop a cl
 brew install konradmichalik/tap/ava
 ```
 
+To update:
+
+```bash
+brew update && brew upgrade --cask ava
+```
+
 ### Requirements
 
 - macOS 15 or later on Apple Silicon
