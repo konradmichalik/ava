@@ -7,20 +7,22 @@ struct ExportBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let progress = state.exportProgress {
-                HStack {
-                    ProgressView(value: progress)
-                        .tint(Color.avaAccent)
-                        .accessibilityLabel("Export progress")
-                    Button("Cancel") { state.cancelExport() }
-                        .keyboardShortcut(.cancelAction)
-                }
-            } else if let result = state.lastExport {
+            if state.exportProgress == nil, let result = state.lastExport {
                 ExportResultView(result: result)
                     .onAppear {
                         AccessibilityNotification.Announcement("Exported \(Formatting.files(result.plan.formats.count))").post()
                     }
             }
+            actionSlot
+        }
+        .buttonBorderShape(.capsule)
+        .padding(16)
+    }
+
+    /// The progress replaces the Export button in the same space, so the inspector above never changes height and starts to scroll.
+    private var actionSlot: some View {
+        let exporting = state.exportProgress != nil
+        return ZStack {
             Button {
                 state.export()
             } label: {
@@ -29,9 +31,12 @@ struct ExportBar: View {
             .avaPrimaryButton()
             .controlSize(.large)
             .disabled(!state.canExport)
+            .opacity(exporting ? 0 : 1)
+            .accessibilityHidden(exporting)
+            if let progress = state.exportProgress, let run = state.exportRun {
+                ExportProgressRow(progress: progress, run: run)
+            }
         }
-        .buttonBorderShape(.capsule)
-        .padding(16)
     }
 
     private var exportTitle: String {
@@ -42,6 +47,41 @@ struct ExportBar: View {
         case 0: return "Select a Format"
         case 1: return "Export \(state.enabledFormats.keys.first?.displayName ?? "")…"
         default: return "Export \(state.enabledFormats.count) Files…"
+        }
+    }
+}
+
+private struct ExportProgressRow: View {
+    @EnvironmentObject private var state: AppState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var started = Date()
+    let progress: Double
+    let run: ExportRun
+
+    private static let interval = 3.5
+
+    var body: some View {
+        let phase = ExportStatus.phase(progress: progress, run: run)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                TimelineView(.periodic(from: started, by: Self.interval)) { context in
+                    let step = Int(context.date.timeIntervalSince(started) / Self.interval)
+                    let line = ExportStatus.line(step: step, phase: phase)
+                    Text(line)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .contentTransition(.opacity)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: line)
+                        // The made-up lines stay out of VoiceOver, it only gets the real phase.
+                        .accessibilityLabel(phase)
+                }
+                ProgressView(value: progress)
+                    .tint(Color.avaAccent)
+                    .accessibilityLabel("Export progress")
+            }
+            Button("Cancel") { state.cancelExport() }
+                .keyboardShortcut(.cancelAction)
         }
     }
 }
