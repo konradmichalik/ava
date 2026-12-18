@@ -7,22 +7,14 @@ struct ExportBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if state.exportProgress == nil, let result = state.lastExport {
+            if let progress = state.exportProgress, let run = state.exportRun {
+                ExportProgressView(progress: progress, run: run)
+            } else if let result = state.lastExport {
                 ExportResultView(result: result)
                     .onAppear {
                         AccessibilityNotification.Announcement("Exported \(Formatting.files(result.plan.formats.count))").post()
                     }
             }
-            actionSlot
-        }
-        .buttonBorderShape(.capsule)
-        .padding(16)
-    }
-
-    /// The progress replaces the Export button in the same space, so the inspector above never changes height and starts to scroll.
-    private var actionSlot: some View {
-        let exporting = state.exportProgress != nil
-        return ZStack {
             Button {
                 state.export()
             } label: {
@@ -31,15 +23,18 @@ struct ExportBar: View {
             .avaPrimaryButton()
             .controlSize(.large)
             .disabled(!state.canExport)
-            .opacity(exporting ? 0 : 1)
-            .accessibilityHidden(exporting)
-            if let progress = state.exportProgress, let run = state.exportRun {
-                ExportProgressRow(progress: progress, run: run)
+            if let run = state.exportRun, let progress = state.exportProgress {
+                ExportRemaining(progress: progress, run: run)
             }
         }
+        .buttonBorderShape(.capsule)
+        .padding(16)
     }
 
     private var exportTitle: String {
+        if state.exportProgress != nil {
+            return "Exporting \(Formatting.files(state.enabledFormats.count))…"
+        }
         if state.lastExport != nil {
             return "Export Again…"
         }
@@ -51,38 +46,95 @@ struct ExportBar: View {
     }
 }
 
-private struct ExportProgressRow: View {
+/// Phase and frame counter, a made-up remark that changes every few seconds, the bar with its percentage, and Cancel.
+/// The inspector collapses Input and Output meanwhile, so this taller bar does not make it scroll.
+private struct ExportProgressView: View {
     @EnvironmentObject private var state: AppState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var started = Date()
     let progress: Double
     let run: ExportRun
 
-    private static let interval = 3.5
+    private static let quipInterval = 3.5
 
     var body: some View {
         let phase = ExportStatus.phase(progress: progress, run: run)
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                TimelineView(.periodic(from: started, by: Self.interval)) { context in
-                    let step = Int(context.date.timeIntervalSince(started) / Self.interval)
-                    let line = ExportStatus.line(step: step, phase: phase)
-                    Text(line)
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(phase).font(.system(size: 13, weight: .semibold))
+                    Text("Frame \(ExportStatus.frame(progress: progress, run: run)) of \(run.frames)")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .contentTransition(.opacity)
-                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: line)
-                        // The made-up lines stay out of VoiceOver, it only gets the real phase.
-                        .accessibilityLabel(phase)
+                    Spacer(minLength: 0)
                 }
-                ProgressView(value: progress)
-                    .tint(Color.avaAccent)
-                    .accessibilityLabel("Export progress")
+                .monospacedDigit()
+                .lineLimit(1)
+                quip
             }
-            Button("Cancel") { state.cancelExport() }
-                .keyboardShortcut(.cancelAction)
+            HStack(spacing: 12) {
+                ProgressTrack(fraction: progress)
+                Text("\(Int((progress * 100).rounded())) %")
+                    .font(.system(size: 13, weight: .semibold))
+                    .monospacedDigit()
+                    .frame(minWidth: 34, alignment: .trailing)
+                Button("Cancel") { state.cancelExport() }
+                    .keyboardShortcut(.cancelAction)
+            }
+            .frame(height: 28)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Export progress")
+        .accessibilityValue("\(phase), \(Int((progress * 100).rounded())) percent")
+    }
+
+    /// The made-up lines are a decoration, so they never reach VoiceOver and need no animation under Reduce Motion.
+    private var quip: some View {
+        TimelineView(.periodic(from: run.started, by: Self.quipInterval)) { context in
+            let step = Int(context.date.timeIntervalSince(run.started) / Self.quipInterval)
+            let line = ExportStatus.quip(step: step)
+            Text(line)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .contentTransition(.opacity)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: line)
+        }
+        .frame(height: 16, alignment: .leading)
+    }
+}
+
+/// The time estimate under the button. Its line stays reserved before the first estimate, so the bar keeps its height.
+private struct ExportRemaining: View {
+    let progress: Double
+    let run: ExportRun
+
+    var body: some View {
+        TimelineView(.periodic(from: run.started, by: 1)) { context in
+            let text = ExportStatus.remaining(progress: progress, elapsed: context.date.timeIntervalSince(run.started))
+            Text(text ?? " ")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .frame(height: 13, alignment: .leading)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct ProgressTrack: View {
+    let fraction: Double
+
+    var body: some View {
+        GeometryReader { geometry in
+            Capsule()
+                .fill(.quaternary)
+                .overlay(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.avaAccent)
+                        .frame(width: max(geometry.size.width * min(max(fraction, 0), 1), 8))
+                }
+        }
+        .frame(height: 8)
     }
 }
 

@@ -107,7 +107,7 @@ Tabler outline, stroke 1.75, 16 pt in the app, 20 to 24 on the landing page. Ico
 
 **Segmented control.** Grey track `#EDEDF0`, capsule. The active segment gets the tint and bold strong-accent text.
 
-**Export progress.** While exporting, the progress bar with a small caption and Cancel takes the place of the Export button, so nothing around it moves. The caption alternates between what Ava is doing and a short, light remark.
+**Export progress.** While exporting, Input and Output shrink to one line each and the export bar shows the phase with a frame counter, a short light remark, the progress bar with its percentage and Cancel, the disabled Export button as "Exporting 2 files…" and the time left. The remark is decoration, the rest is the real state.
 
 **Export status.** After export, a plain line at the top of the export bar, with no background so it is not mistaken for a button: the Ava logo, which blinks every few seconds (static with Reduce Motion), and "Done! 2 files exported". The savings stay in the format rows, where each format has its own.
 
