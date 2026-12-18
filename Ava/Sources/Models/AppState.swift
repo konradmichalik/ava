@@ -38,6 +38,7 @@ final class AppState: ObservableObject {
     @Published private(set) var estimates: [OutputFormat: Int] = [:]
     @Published private(set) var isEstimating = false
     @Published var exportProgress: Double?
+    @Published var exportRun: ExportRun?
     @Published var lastExport: ExportResult?
     /// Esc dismisses the sheet without calling `closePreview`, so the temp files go whenever the value is replaced.
     @Published var preview: FormatPreview? {

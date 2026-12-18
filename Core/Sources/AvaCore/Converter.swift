@@ -3,15 +3,18 @@ import Synchronization
 
 /// Entry points shared by the app and the CLI. Frames are decoded once, formats encode in parallel.
 public enum Converter {
-    /// Final export. Progress runs 0...1: the first fifth is decoding, the rest the slowest encoder.
+    /// Share of the export progress spent decoding. The rest belongs to the slowest encoder.
+    public static let decodeShare = 0.2
+
+    /// Final export. Progress runs 0...1: the first `decodeShare` is decoding, the rest the slowest encoder.
     public static func export(
         url: URL,
         settings: ConversionSettings,
         formats: [OutputFormat: FormatSettings],
         progress: @escaping @Sendable (Double) -> Void = { _ in }
     ) async throws -> [OutputFormat: Data] {
-        let sequence = try await FrameExtractor.extract(from: url, settings: settings) { progress($0 * 0.2) }
-        let tracker = ProgressTracker(formats: Array(formats.keys)) { progress(0.2 + $0 * 0.8) }
+        let sequence = try await FrameExtractor.extract(from: url, settings: settings) { progress($0 * decodeShare) }
+        let tracker = ProgressTracker(formats: Array(formats.keys)) { progress(decodeShare + $0 * (1 - decodeShare)) }
         return try await encodeAll(sequence, formats: formats, loop: settings.loop, draft: false, tracker: tracker)
     }
 
