@@ -4,20 +4,21 @@ public enum EncodingError: LocalizedError, Equatable {
     case encoderUnavailable(OutputFormat)
     case failed(OutputFormat, String)
     case noFrames
-    case tooLarge(neededBytes: Int)
+    case tooLarge(neededBytes: Int, limitBytes: Int)
 
     public var errorDescription: String? {
         switch self {
         case .encoderUnavailable(let format): "The \(format.displayName) encoder could not be created."
         case .failed(let format, let reason): "\(format.displayName) encoding failed: \(reason)"
         case .noFrames: "The selected range contains no frames."
-        case .tooLarge(let bytes): Self.tooLargeMessage(bytes)
+        case .tooLarge(let needed, let limit): Self.tooLargeMessage(needed: needed, limit: limit)
         }
     }
 
-    private static func tooLargeMessage(_ bytes: Int) -> String {
-        let needed = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .memory)
-        return "The frames would need about \(needed) of memory. Shorten the trim or lower the width or frame rate."
+    private static func tooLargeMessage(needed: Int, limit: Int) -> String {
+        let format = { (bytes: Int) in ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .memory) }
+        return "The frames would need about \(format(needed)) of memory, this Mac allows \(format(limit)). "
+            + "Shorten the trim or lower the width or frame rate."
     }
 }
 
