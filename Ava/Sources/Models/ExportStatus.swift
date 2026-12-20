@@ -3,6 +3,7 @@ import Foundation
 
 /// What an export is working on, fixed when it starts so toggling a format row mid-export does not change the text.
 struct ExportRun: Equatable {
+    /// Frames each encoder adds, which is more than the source frames when the animation bounces.
     let frames: Int
     let formats: [OutputFormat]
     let started = Date()
@@ -28,19 +29,15 @@ enum ExportStatus {
         "Sorting the frames by mood…",
     ]
 
-    static func phase(progress: Double, run: ExportRun) -> String {
-        guard progress >= Converter.decodeShare else { return "Reading the video" }
+    static func phase(run: ExportRun) -> String {
         let names = run.formats.map(\.displayName)
         guard let last = names.last, names.count > 1 else { return "Encoding \(names.first ?? "")" }
         return "Encoding \(names.dropLast().joined(separator: ", ")) and \(last)"
     }
 
-    /// Frames done in the current phase, so the counter runs from 0 to all twice: decoding, then encoding.
+    /// Every format decodes and encodes on its own and the progress follows the slowest one, so this is its frame.
     static func frame(progress: Double, run: ExportRun) -> Int {
-        let share = progress < Converter.decodeShare
-            ? progress / Converter.decodeShare
-            : (progress - Converter.decodeShare) / (1 - Converter.decodeShare)
-        return Int((min(max(share, 0), 1) * Double(run.frames)).rounded())
+        Int((min(max(progress, 0), 1) * Double(run.frames)).rounded())
     }
 
     /// Seconds left by linear extrapolation. Nothing before 5 % and 2 s, when the number would jump around.
@@ -50,7 +47,7 @@ enum ExportStatus {
     }
 
     /// Counts down by one second per tick and only follows a new estimate when it differs clearly,
-    /// because the raw estimate wobbles, most at the switch from decoding to encoding.
+    /// because the raw estimate wobbles with the content of the frames.
     static func settle(shown: Double?, estimate: Double) -> Double {
         guard let shown else { return estimate }
         let countdown = max(shown - 1, 0)

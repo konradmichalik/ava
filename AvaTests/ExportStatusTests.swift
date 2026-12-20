@@ -5,31 +5,26 @@ import XCTest
 final class ExportStatusTests: XCTestCase {
     private let run = ExportRun(frames: 510, formats: [.avif, .webp])
 
-    func testDecodingPhaseReadsTheVideo() {
-        XCTAssertEqual(ExportStatus.phase(progress: 0.05, run: run), "Reading the video")
-    }
-
-    func testEncodingPhaseStartsWhereTheConverterStopsDecoding() {
-        XCTAssertEqual(ExportStatus.phase(progress: Converter.decodeShare, run: run), "Encoding AVIF and WebP")
+    func testPhaseNamesBothFormats() {
+        XCTAssertEqual(ExportStatus.phase(run: run), "Encoding AVIF and WebP")
     }
 
     func testEncodingPhaseListsThreeFormatsWithACommaAndAnAnd() {
         let all = ExportRun(frames: 10, formats: [.avif, .webp, .gif])
-        XCTAssertEqual(ExportStatus.phase(progress: 0.5, run: all), "Encoding AVIF, WebP and GIF")
+        XCTAssertEqual(ExportStatus.phase(run: all), "Encoding AVIF, WebP and GIF")
     }
 
     func testSingleFormatNeedsNoConjunction() {
-        XCTAssertEqual(ExportStatus.phase(progress: 0.5, run: ExportRun(frames: 10, formats: [.gif])), "Encoding GIF")
+        XCTAssertEqual(ExportStatus.phase(run: ExportRun(frames: 10, formats: [.gif])), "Encoding GIF")
     }
 
     func testRunKeepsTheFormatOrderOfTheRows() {
         XCTAssertEqual(ExportRun(frames: 1, formats: [.gif, .avif]).formats, [.avif, .gif])
     }
 
-    func testFrameCountsDecodingAndEncodingEachFromZeroToAll() {
+    func testFrameCountsFromZeroToAll() {
         XCTAssertEqual(ExportStatus.frame(progress: 0, run: run), 0)
-        XCTAssertEqual(ExportStatus.frame(progress: Converter.decodeShare, run: run), 0)
-        XCTAssertEqual(ExportStatus.frame(progress: Converter.decodeShare + 0.8 * 0.5, run: run), 255)
+        XCTAssertEqual(ExportStatus.frame(progress: 0.5, run: run), 255)
         XCTAssertEqual(ExportStatus.frame(progress: 1, run: run), 510)
     }
 

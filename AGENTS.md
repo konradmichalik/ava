@@ -21,7 +21,7 @@ Ava is a native macOS app (SwiftUI, Swift 6) that turns a video into animated AV
 - `AvaTests/`, `Core/Tests/AvaCoreTests/`: XCTest unit tests
 - `project.yml`: XcodeGen definition and source of truth. `Ava.xcodeproj` is generated and git-ignored
 
-Pipeline: `FrameExtractor` decodes the trimmed range once with `AVAssetReader`, renders each `FrameTimeline` entry through Core Image (rotate, crop, Lanczos scale) into straight RGBA (all frames stay in memory, `FrameBudget` refuses selections above two fifths of the physical memory, at least 2 GiB), then `Converter` encodes every enabled format in parallel. Encoders sit behind `AnimatedEncoder` (`add(_:ptsMs:durationMs:)`, `finish()`). Estimates encode a 1.5 s sample from the middle of the trim at draft speed and extrapolate by frame count, debounced 300 ms in `AppState.scheduleEstimate()`.
+Pipeline: `Converter` runs one task per enabled format, and each one streams its own decode: `FrameStream` reads the trimmed range with `AVAssetReader`, renders each `FrameTimeline` entry through Core Image (rotate, crop, Lanczos scale) into straight RGBA and hands it straight to the encoder, so memory barely depends on clip length (assumed cheap next to AV1 encoding, not yet measured). Bounce re-decodes the interior backwards in chunks of 64 MiB instead of keeping forward frames. `hasAlpha` comes from the source track (`VideoInfo`), because AVIF needs it before the first frame. Encoders sit behind `AnimatedEncoder` (`add(_:ptsMs:durationMs:)`, `finish()`). Estimates encode a 1.5 s sample from the middle of the trim at draft speed and extrapolate by frame count, debounced 300 ms in `AppState.scheduleEstimate()`.
 
 ## Development commands
 
@@ -42,7 +42,7 @@ The Makefile sets `DEVELOPER_DIR` to `/Applications/Xcode.app` when unset, becau
 
 - `make test-core` runs `swift test` in `Core/`, `make test` adds the app tests via `xcodebuild`
 - `AvaTests` uses the app as `TEST_HOST`
-- Encoder tests check real output (magic bytes, frame count via ImageIO); extractor tests write a synthetic H.264 video with `AVAssetWriter`
+- Encoder tests check real output (magic bytes, frame count via ImageIO); stream tests write a synthetic H.264 video with `AVAssetWriter`
 - CI (`build.yml`) caches `Core/Frameworks` keyed on `Vendor/`, builds the encoders on a miss, then runs Core tests, the Release build and the app tests with signing disabled
 
 ## Code style and linting

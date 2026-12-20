@@ -3,15 +3,30 @@ import AVFoundation
 import CoreVideo
 import Foundation
 
+/// Test double for a decoded clip, so encoder tests need no video file.
+struct InMemoryFrames: FrameSource {
+    let frames: [RGBAFrame]
+    let timeline: FrameTimeline
+    let hasAlpha: Bool
+    var width: Int { frames.first?.width ?? 0 }
+    var height: Int { frames.first?.height ?? 0 }
+
+    func forEach(_ body: (RGBAFrame, FrameTimeline.Entry) throws -> Void) async throws {
+        for entry in timeline.entries {
+            try body(frames[entry.sourceIndex], entry)
+        }
+    }
+}
+
 enum Fixtures {
     /// Frames with a moving gradient so consecutive frames differ.
-    static func frames(count: Int, width: Int, height: Int, alpha: UInt8 = 255) -> FrameSequence {
+    static func frames(count: Int, width: Int, height: Int, alpha: UInt8 = 255) -> InMemoryFrames {
         let images = (0..<count).map { (index: Int) -> RGBAFrame in
             let pixels = gradient(index: index, width: width, height: height, alpha: alpha)
-            return RGBAFrame(width: width, height: height, pixels: pixels, hasAlpha: alpha < 255)
+            return RGBAFrame(width: width, height: height, pixels: pixels)
         }
         let timeline = FrameTimeline(start: 0, end: Double(count) / 10, fps: 10, speed: 1, bounce: false)
-        return FrameSequence(frames: images, timeline: timeline)
+        return InMemoryFrames(frames: images, timeline: timeline, hasAlpha: alpha < 255)
     }
 
     /// Split out of `frames` with explicit types: Xcode 16's type checker gives up on the inline closure.

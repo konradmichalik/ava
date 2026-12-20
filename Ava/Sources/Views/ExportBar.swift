@@ -57,7 +57,7 @@ private struct ExportProgressView: View {
     private static let quipInterval = 3.5
 
     var body: some View {
-        let phase = ExportStatus.phase(progress: progress, run: run)
+        let phase = ExportStatus.phase(run: run)
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {

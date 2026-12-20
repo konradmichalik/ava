@@ -1,21 +1,18 @@
 import Foundation
 import Synchronization
 
-/// Entry points shared by the app and the CLI. Frames are decoded once, formats encode in parallel.
+/// Entry points shared by the app and the CLI. Every format decodes and encodes on its own, in parallel.
 public enum Converter {
-    /// Share of the export progress spent decoding. The rest belongs to the slowest encoder.
-    public static let decodeShare = 0.2
-
-    /// Final export. Progress runs 0...1: the first `decodeShare` is decoding, the rest the slowest encoder.
+    /// Final export. Progress runs 0...1 and follows the slowest format.
     public static func export(
         url: URL,
         settings: ConversionSettings,
         formats: [OutputFormat: FormatSettings],
         progress: @escaping @Sendable (Double) -> Void = { _ in }
     ) async throws -> [OutputFormat: Data] {
-        let sequence = try await FrameExtractor.extract(from: url, settings: settings) { progress($0 * decodeShare) }
-        let tracker = ProgressTracker(formats: Array(formats.keys)) { progress(decodeShare + $0 * (1 - decodeShare)) }
-        return try await encodeAll(sequence, formats: formats, loop: settings.loop, draft: false, tracker: tracker)
+        let stream = try await FrameStream.prepare(from: url, settings: settings)
+        let tracker = ProgressTracker(formats: Array(formats.keys), report: progress)
+        return try await encodeAll(stream, formats: formats, loop: settings.loop, draft: false, tracker: tracker)
     }
 
     /// Size estimate per format from a draft encode of a short sample.
@@ -27,11 +24,11 @@ public enum Converter {
     ) async throws -> [OutputFormat: Int] {
         let range = settings.range(duration: duration)
         let sample = SizeEstimator.sampleRange(start: range.lowerBound, end: range.upperBound)
-        let sequence = try await FrameExtractor.extract(from: url, settings: settings, range: sample.start...sample.end)
+        let stream = try await FrameStream.prepare(from: url, settings: settings, range: sample.start...sample.end)
         let total = FrameTimeline(range: range, settings: settings).entries.count
-        let encoded = try await encodeAll(sequence, formats: formats, loop: settings.loop, draft: true, tracker: nil)
+        let encoded = try await encodeAll(stream, formats: formats, loop: settings.loop, draft: true, tracker: nil)
         return encoded.mapValues {
-            SizeEstimator.extrapolate(sampleBytes: $0.count, sampleFrames: sequence.timeline.entries.count, totalFrames: total)
+            SizeEstimator.extrapolate(sampleBytes: $0.count, sampleFrames: stream.timeline.entries.count, totalFrames: total)
         }
     }
 
@@ -45,12 +42,12 @@ public enum Converter {
     ) async throws -> Data {
         let range = settings.range(duration: duration)
         let sample = SizeEstimator.sampleRange(start: range.lowerBound, end: range.upperBound)
-        let sequence = try await FrameExtractor.extract(from: url, settings: settings, range: sample.start...sample.end)
-        return try Encoding.encode(frames: sequence, format: format, settings: formatSettings, loop: .forever, draft: false)
+        let stream = try await FrameStream.prepare(from: url, settings: settings, range: sample.start...sample.end)
+        return try await Encoding.encode(frames: stream, format: format, settings: formatSettings, loop: .forever, draft: false)
     }
 
     private static func encodeAll(
-        _ sequence: FrameSequence,
+        _ stream: FrameStream,
         formats: [OutputFormat: FormatSettings],
         loop: LoopCount,
         draft: Bool,
@@ -59,8 +56,8 @@ public enum Converter {
         try await withThrowingTaskGroup(of: (OutputFormat, Data).self) { group in
             for (format, formatSettings) in formats {
                 group.addTask {
-                    let data = try Encoding.encode(
-                        frames: sequence, format: format, settings: formatSettings, loop: loop, draft: draft
+                    let data = try await Encoding.encode(
+                        frames: stream, format: format, settings: formatSettings, loop: loop, draft: draft
                     ) { tracker?.update(format, $0) }
                     return (format, data)
                 }

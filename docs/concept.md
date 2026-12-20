@@ -130,8 +130,8 @@ The only "library" worth writing is your own core package: frame pipeline, encod
 ### Pipeline
 
 1. **Decode:** AVAssetReader yields BGRA or 4:2:0 frames (hardware-accelerated, incl. HEVC/ProRes).
-2. **Transform:** trim, crop, scale, fps resample, speed, bounce. Core Image or vImage, done once and shared by all formats.
-3. **Encode:** one `AnimatedEncoder` protocol (`add(frame:pts:)`, `finish() -> Data`). Formats run in parallel on the same frame stream.
+2. **Transform:** trim, crop, scale, fps resample, speed, bounce. Core Image or vImage, run per format.
+3. **Encode:** one `AnimatedEncoder` protocol (`add(frame:pts:)`, `finish() -> Data`). Formats run in parallel, each streaming its own decode, so memory barely depends on clip length.
 4. **Write:** files plus the optional `<picture>` snippet.
 
 ```mermaid
@@ -147,7 +147,7 @@ flowchart LR
     G --> F
 ```
 
-Decoding and transforming happen once; only the encoders differ per format, which keeps adding MP4 later a one-adapter change.
+Decoding and transforming run per format and share no buffer; only the encoders differ, which keeps adding MP4 later a one-adapter change.
 
 Apple Silicon has no AV1 hardware encoder, so AVIF encoding is CPU-bound. SVT-AV1 presets around 8–10 suit previews and estimates; the final export can use a slower preset.
 
