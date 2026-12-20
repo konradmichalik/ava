@@ -13,7 +13,7 @@ struct ContentView: View {
             case .ready: EditorView()
             }
         }
-        .frame(minWidth: 960, minHeight: 640)
+        .frame(minWidth: 960, minHeight: 660)
         .navigationTitle(title)
         .toolbar(removing: .title)
         .toolbar {

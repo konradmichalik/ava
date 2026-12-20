@@ -147,16 +147,26 @@ private struct ProgressTrack: View {
 
 private struct ExportResultView: View {
     @EnvironmentObject private var state: AppState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var popped = false
     let result: ExportResult
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                AvaLogo(size: 20, blinksContinuously: true)
-                Text("Done! \(Formatting.files(result.plan.formats.count)) exported")
-                    .font(.system(size: 13, weight: .medium))
+            HStack(spacing: 12) {
+                AvaLogo(size: 40, blinksContinuously: true)
+                    .scaleEffect(popped || reduceMotion ? 1 : 0.4)
+                    .opacity(popped || reduceMotion ? 1 : 0)
+                    .onAppear { withAnimation(.spring(duration: 0.4, bounce: 0.45)) { popped = true } }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Done!").font(.system(size: 17, weight: .semibold))
+                    Text("\(Formatting.files(result.plan.formats.count)) exported")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
                 Spacer(minLength: 0)
             }
+            .accessibilityElement(children: .combine)
             HStack(spacing: 8) {
                 copyMenu
                 Button {

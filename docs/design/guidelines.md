@@ -109,7 +109,7 @@ Tabler outline, stroke 1.75, 16 pt in the app, 20 to 24 on the landing page. Ico
 
 **Export progress.** While exporting, Input and Output shrink to one line each and the export bar shows the phase with a frame counter, a short light remark, the progress bar with its percentage and Cancel, the disabled Export button as "Exporting 2 files…" and the time left. The remark is decoration, the rest is the real state.
 
-**Export status.** After export, a plain line at the top of the export bar, with no background so it is not mistaken for a button: the Ava logo, which blinks every few seconds (static with Reduce Motion), and "Done! 2 files exported". The savings stay in the format rows, where each format has its own.
+**Export status.** After export, a plain block at the top of the export bar, with no background so it is not mistaken for a button: the Ava logo at 40 pt, which pops in once and then blinks every few seconds (both static with Reduce Motion), and beside it "Done!" in 17 pt semibold over "2 files exported" in 11 pt secondary. The finish has to be unmistakable from across the room. The savings stay in the format rows, where each format has its own.
 
 **After export.** The inspector shows exact sizes, the status line, a Copy menu (one file per exported format, plus the `<picture>` element), Show in Finder and the filled Export Again.
 
