@@ -18,7 +18,7 @@ ava in.mp4 --avif --webp --gif --width 800 --estimate
 | WebP (quality 75) | libwebp | 2,112,150 B | 2.5 MB | +20 % |
 | GIF (quality 90) | gifski | 4,340,764 B | 4.4 MB | +2 % |
 
-The export decodes once and encodes the three formats in parallel: 3.35 s in total. The estimate (1.5 s sample from the middle of the range, draft speed) took 0.39 s.
+The export (measured before the streaming change, when it decoded once) encodes the three formats in parallel: 3.35 s in total. The estimate (1.5 s sample from the middle of the range, draft speed) took 0.39 s.
 
 The estimate overshoots because draft speed compresses worse than the final encode. The UI titles the section "Formats · Estimated" and replaces the estimate with the exact size after export. Calibrating it per format is open in the [roadmap](roadmap.md).
 
