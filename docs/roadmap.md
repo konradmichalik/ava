@@ -14,7 +14,7 @@
 
 ## Verified so far
 
-- Core: 44 unit tests, including real encodes per format and frame extraction from a synthetic H.264 file
+- Core: 44 unit tests, including real encodes per format and frame streaming from a synthetic H.264 file
 - App: 29 unit tests for crop geometry, export file naming, preference persistence, presets, size comparisons and icons
 - Launch, drop zone, the editor with the Input card, presets and export result checked with screenshots. Clicks and drags (crop, trim, export panel, preview sheet) are only covered by the logic tests, not by UI automation
 

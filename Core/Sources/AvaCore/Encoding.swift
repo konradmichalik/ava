@@ -4,21 +4,13 @@ public enum EncodingError: LocalizedError, Equatable {
     case encoderUnavailable(OutputFormat)
     case failed(OutputFormat, String)
     case noFrames
-    case tooLarge(neededBytes: Int, limitBytes: Int)
 
     public var errorDescription: String? {
         switch self {
         case .encoderUnavailable(let format): "The \(format.displayName) encoder could not be created."
         case .failed(let format, let reason): "\(format.displayName) encoding failed: \(reason)"
         case .noFrames: "The selected range contains no frames."
-        case .tooLarge(let needed, let limit): Self.tooLargeMessage(needed: needed, limit: limit)
         }
-    }
-
-    private static func tooLargeMessage(needed: Int, limit: Int) -> String {
-        let format = { (bytes: Int) in ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .memory) }
-        return "The frames would need about \(format(needed)) of memory, this Mac allows \(format(limit)). "
-            + "Shorten the trim or lower the width or frame rate."
     }
 }
 
@@ -28,24 +20,35 @@ protocol AnimatedEncoder {
     func finish() throws -> Data
 }
 
+/// Rendered frames in timeline order. Each `forEach` call delivers the whole clip once.
+protocol FrameSource: Sendable {
+    var width: Int { get }
+    var height: Int { get }
+    var hasAlpha: Bool { get }
+    var timeline: FrameTimeline { get }
+    func forEach(_ body: (RGBAFrame, FrameTimeline.Entry) throws -> Void) async throws
+}
+
 public enum Encoding {
-    /// Encodes the sequence into one format. `draft` trades size for speed, used for estimates and previews.
-    public static func encode(
-        frames sequence: FrameSequence,
+    /// Encodes the clip into one format. `draft` trades size for speed, used for estimates and previews.
+    static func encode(
+        frames source: some FrameSource,
         format: OutputFormat,
         settings: FormatSettings,
         loop: LoopCount,
         draft: Bool,
         progress: (@Sendable (Double) -> Void)? = nil
-    ) throws -> Data {
-        guard !sequence.frames.isEmpty else { throw EncodingError.noFrames }
-        let encoder = try makeEncoder(format, sequence: sequence, settings: settings, loop: loop, draft: draft)
-        let entries = sequence.timeline.entries
-        for (index, entry) in entries.enumerated() {
+    ) async throws -> Data {
+        let encoder = try makeEncoder(format, source: source, settings: settings, loop: loop, draft: draft)
+        let total = source.timeline.entries.count
+        var added = 0
+        try await source.forEach { frame, entry in
             try Task.checkCancellation()
-            try encoder.add(sequence.frames[entry.sourceIndex], ptsMs: entry.ptsMs, durationMs: entry.durationMs)
-            progress?(Double(index + 1) / Double(entries.count + 1))
+            try encoder.add(frame, ptsMs: entry.ptsMs, durationMs: entry.durationMs)
+            added += 1
+            progress?(Double(added) / Double(total + 1))
         }
+        guard added > 0 else { throw EncodingError.noFrames }
         let data = try encoder.finish()
         progress?(1)
         return data
@@ -53,17 +56,17 @@ public enum Encoding {
 
     private static func makeEncoder(
         _ format: OutputFormat,
-        sequence: FrameSequence,
+        source: some FrameSource,
         settings: FormatSettings,
         loop: LoopCount,
         draft: Bool
     ) throws -> AnimatedEncoder {
-        let width = sequence.width
-        let height = sequence.height
+        let width = source.width
+        let height = source.height
         switch format {
         case .avif:
             return try AVIFAnimatedEncoder(
-                width: width, height: height, settings: settings, loop: loop, hasAlpha: sequence.hasAlpha, draft: draft
+                width: width, height: height, settings: settings, loop: loop, hasAlpha: source.hasAlpha, draft: draft
             )
         case .webp:
             return try WebPAnimatedEncoder(width: width, height: height, settings: settings, loop: loop, draft: draft)

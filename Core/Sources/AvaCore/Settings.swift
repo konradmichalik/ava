@@ -58,27 +58,10 @@ public struct RGBAFrame: Sendable {
     public let width: Int
     public let height: Int
     public let pixels: [UInt8]
-    public let hasAlpha: Bool
 
-    public init(width: Int, height: Int, pixels: [UInt8], hasAlpha: Bool) {
+    public init(width: Int, height: Int, pixels: [UInt8]) {
         self.width = width
         self.height = height
         self.pixels = pixels
-        self.hasAlpha = hasAlpha
     }
-}
-
-/// Rendered frames plus the timeline that says when each is shown.
-public struct FrameSequence: Sendable {
-    public let frames: [RGBAFrame]
-    public let timeline: FrameTimeline
-
-    public init(frames: [RGBAFrame], timeline: FrameTimeline) {
-        self.frames = frames
-        self.timeline = timeline
-    }
-
-    public var width: Int { frames.first?.width ?? 0 }
-    public var height: Int { frames.first?.height ?? 0 }
-    public var hasAlpha: Bool { frames.contains(where: \.hasAlpha) }
 }
