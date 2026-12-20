@@ -12,6 +12,37 @@ struct OutputSection: View {
     private let loops: [(LoopCount, String)] = [(.forever, "Forever"), (.plays(1), "Once"), (.plays(2), "2 times"), (.plays(3), "3 times")]
 
     var body: some View {
+        if state.exportRun != nil {
+            exportingSummary
+        } else {
+            settings
+        }
+    }
+
+    /// One line while exporting: the settings are read from the export's snapshot only through the preferences, which stay put.
+    private var exportingSummary: some View {
+        SectionCard(title: "Output", spacing: 0, verticalPadding: 12) {
+            HStack(spacing: 8) {
+                Text(exportingText)
+                    .font(.system(size: 13))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: 0)
+                TablerIconView(.chevronDown, size: 14)
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private var exportingText: String {
+        let width = state.outputGeometry.map { "\($0.outputWidth) px" } ?? "Original size"
+        let fps = "\(state.preferences.fps.formatted(.number.precision(.fractionLength(0)))) fps"
+        return [width, fps, paceSummary, state.cropAspect.title].joined(separator: " · ")
+    }
+
+    @ViewBuilder
+    private var settings: some View {
         SectionCard(title: "Output", spacing: 0, verticalPadding: 4) {
             SettingRow(title: "Width", icon: .arrowsHorizontal) {
                 HStack(spacing: 4) {

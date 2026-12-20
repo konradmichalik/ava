@@ -11,6 +11,7 @@ extension AppState {
     func export() {
         guard canExport, let url = videoURL, let geometry = outputGeometry else { return }
         let formats = enabledFormats
+        let frames = FrameTimeline(range: trim, settings: conversionSettings).entries.count
         let panel = NSSavePanel()
         panel.title = "Export"
         panel.message = "Ava writes one file per selected format, side by side."
@@ -23,9 +24,11 @@ extension AppState {
         let settings = conversionSettings
         let exportedPreferences = preferences
         exportProgress = 0
+        exportRun = ExportRun(frames: frames, formats: formats.keys)
         exportTask = Task {
             defer {
                 exportProgress = nil
+                exportRun = nil
                 DockBadge.clear()
             }
             do {
